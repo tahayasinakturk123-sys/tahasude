@@ -8,6 +8,8 @@ import type {
   GoalCategory,
   GoalPriority,
   GoalStatus,
+  LoveNudge,
+  LoveNudgeKind,
   MemoryPhoto,
   MemoryRevision,
   MemoryVisibility,
@@ -105,6 +107,14 @@ export interface CompleteGoalInput {
   couple_id: string;
 }
 
+export interface SendNudgeInput {
+  couple_id: string;
+  kind: LoveNudgeKind;
+  emoji: string;
+  label: string;
+  note?: string;
+}
+
 export interface DataService {
   readonly mode: 'local' | 'supabase';
 
@@ -175,6 +185,10 @@ export interface DataService {
   listFutureLetters(coupleId: string): Promise<FutureLetter[]>;
   createFutureLetter(input: { couple_id: string; recipient_name: string; title: string; content: string; unlock_date: string }): Promise<FutureLetter>;
   deleteFutureLetter(id: string): Promise<void>;
+
+  listNudges(coupleId: string, limit?: number): Promise<LoveNudge[]>;
+  sendNudge(input: SendNudgeInput): Promise<LoveNudge>;
+  deleteNudge(id: string): Promise<void>;
 
   exportAllData(coupleId: string): Promise<BackupPayload>;
   importAllData(payload: BackupPayload): Promise<void>;

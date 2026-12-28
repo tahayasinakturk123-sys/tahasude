@@ -258,3 +258,12 @@ export function trDative(name: string): string {
   const suffix = v === 'a' || v === 'ı' || v === 'o' || v === 'u' ? `${buf}a` : `${buf}e`;
   return `${clean}'${suffix}`;
 }
+
+export function formatRelativeTurkish(iso: string): string {
+  const diff = Date.now() - new Date(iso).getTime();
+  if (!Number.isFinite(diff) || diff < 45_000) return 'az önce';
+  if (diff < 3_600_000) return `${Math.max(1, Math.floor(diff / 60_000))} dakika önce`;
+  if (diff < 86_400_000) return `${Math.floor(diff / 3_600_000)} saat önce`;
+  if (diff < 172_800_000) return 'dün';
+  return formatShortDate(iso);
+}

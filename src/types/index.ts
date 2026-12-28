@@ -28,6 +28,20 @@ export type GoalStatus = 'pending' | 'in_progress' | 'completed';
 
 export type CalendarDayStatus = 'empty' | 'note' | 'photo' | 'activity' | 'complete';
 
+export type LoveNudgeKind = 'thinking' | 'miss' | 'kiss' | 'hug';
+
+export interface LoveNudge {
+  id: string;
+  couple_id: string;
+  sender_id: string;
+  sender_name: string;
+  kind: LoveNudgeKind;
+  emoji: string;
+  label: string;
+  note: string;
+  created_at: string;
+}
+
 export interface UserProfile {
   id: string;
   email?: string;
@@ -261,6 +275,7 @@ export interface BackupPayload {
   countdowns: CountdownItem[];
   songs: SongItem[];
   future_letters: Array<Omit<FutureLetter, 'is_unlocked'> & { content: string | null }>;
+  love_nudges?: LoveNudge[];
 }
 
 export interface ToastMessage {

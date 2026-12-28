@@ -8,6 +8,7 @@ import type {
   CoupleMember,
   DailyMemory,
   FutureLetter,
+  LoveNudge,
   MemoryPhoto,
   MemoryRevision,
   QuestionAnswer,
@@ -24,6 +25,7 @@ import type {
   SaveActivityInput,
   SaveGoalInput,
   SaveMemoryInput,
+  SendNudgeInput,
   UploadPhotoInput,
   UploadVoiceNoteInput,
 } from './DataService';
@@ -755,10 +757,46 @@ export class SupabaseDataService implements DataService {
     if (error) throw error;
   }
 
+  async listNudges(coupleId: string, limit = 20): Promise<LoveNudge[]> {
+    const { data, error } = await mustClient()
+      .from('love_nudges')
+      .select('*')
+      .eq('couple_id', coupleId)
+      .order('created_at', { ascending: false })
+      .limit(limit);
+    if (error) throw error;
+    return (data as LoveNudge[]) || [];
+  }
+
+  async sendNudge(input: SendNudgeInput): Promise<LoveNudge> {
+    const session = await this.getSession();
+    if (!session.user) throw new Error('Oturum bulunamadı.');
+    const { data, error } = await mustClient()
+      .from('love_nudges')
+      .insert({
+        couple_id: input.couple_id,
+        sender_id: session.user.id,
+        sender_name: session.user.display_name,
+        kind: input.kind,
+        emoji: input.emoji,
+        label: input.label,
+        note: (input.note || '').trim().slice(0, 140),
+      })
+      .select('*')
+      .single();
+    if (error) throw error;
+    return data as LoveNudge;
+  }
+
+  async deleteNudge(id: string): Promise<void> {
+    const { error } = await mustClient().from('love_nudges').delete().eq('id', id);
+    if (error) throw error;
+  }
+
   async exportAllData(coupleId: string): Promise<BackupPayload> {
     const session = await this.getSession();
     if (!session.couple) throw new Error('Ortak alan bulunamadı.');
-    const [years, memories, activities, photos, goals, spontaneous, answers, countdowns, songs, letters] =
+    const [years, memories, activities, photos, goals, spontaneous, answers, countdowns, songs, letters, nudges] =
       await Promise.all([
         this.listYears(coupleId),
         this.listMemoriesForCouple(coupleId),
@@ -770,6 +808,7 @@ export class SupabaseDataService implements DataService {
         this.listCountdowns(coupleId),
         this.listSongs(coupleId),
         this.listFutureLetters(coupleId),
+        this.listNudges(coupleId, 200),
       ]);
 
     return {
@@ -788,6 +827,7 @@ export class SupabaseDataService implements DataService {
       countdowns,
       songs,
       future_letters: letters.map(({ is_unlocked: _u, ...rest }) => rest),
+      love_nudges: nudges,
     };
   }
 

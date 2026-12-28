@@ -31,6 +31,7 @@ import {
 } from '../lib/dateUtils';
 import { triggerFloatingHearts } from '../lib/confetti';
 import { MOODS } from '../lib/constants';
+import { LoveNudgeCard } from '../components/LoveNudgeCard';
 import type { DailyMemory, MemoryPhoto } from '../types';
 
 export const HomePage: React.FC = () => {
@@ -211,7 +212,7 @@ export const HomePage: React.FC = () => {
   ];
 
   return (
-    <div className="space-y-4 animate-fade-up sm:space-y-7">
+    <div className="space-y-4 animate-fade-up sm:space-y-6">
       {/* Top Partner & Time Together Bar */}
       <div className="glass-card flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-6">
         <div className="flex items-center gap-3">
@@ -264,6 +265,9 @@ export const HomePage: React.FC = () => {
         </div>
       </button>
       </div>
+
+      {/* Two-Phone Live Touch Card */}
+      <LoveNudgeCard />
 
       {/* Hero Welcome Banner */}
       <section className="glass-card relative overflow-hidden p-5 sm:p-10">

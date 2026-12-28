@@ -123,3 +123,10 @@ export const YEAR_SUGGESTION_TITLES: Record<number, string> = {
   2029: 'Birlikte Daha Fazla Anı',
   2030: 'Hikâyemiz Devam Ediyor',
 };
+
+export const NUDGE_OPTIONS = [
+  { kind: 'thinking', emoji: '💕', label: 'Seni düşündüm', pastText: 'seni düşündü' },
+  { kind: 'miss', emoji: '💭', label: 'Seni özledim', pastText: 'seni özledi' },
+  { kind: 'kiss', emoji: '😘', label: 'Öpücük', pastText: 'sana öpücük gönderdi' },
+  { kind: 'hug', emoji: '🤍', label: 'Sarılma', pastText: 'sana sıkıca sarıldı' },
+] as const;

@@ -8,6 +8,7 @@ import type {
   CoupleMember,
   DailyMemory,
   FutureLetter,
+  LoveNudge,
   MemoryPhoto,
   MemoryRevision,
   QuestionAnswer,
@@ -25,6 +26,7 @@ import type {
   SaveActivityInput,
   SaveGoalInput,
   SaveMemoryInput,
+  SendNudgeInput,
   UploadPhotoInput,
   UploadVoiceNoteInput,
 } from './DataService';
@@ -51,6 +53,7 @@ interface LocalStore {
   countdowns: CountdownItem[];
   songs: SongItem[];
   future_letters: Array<Omit<FutureLetter, 'is_unlocked'> & { content: string }>;
+  love_nudges?: LoveNudge[];
 }
 
 const EMPTY_STORE: LocalStore = {
@@ -69,6 +72,7 @@ const EMPTY_STORE: LocalStore = {
   countdowns: [],
   songs: [],
   future_letters: [],
+  love_nudges: [],
 };
 
 function uid(): string {
@@ -1011,6 +1015,41 @@ export class LocalDataService implements DataService {
     await writeStore(store);
   }
 
+  async listNudges(coupleId: string, limit = 20): Promise<LoveNudge[]> {
+    const store = await readStore();
+    return (store.love_nudges || [])
+      .filter((n) => n.couple_id === coupleId)
+      .sort((a, b) => b.created_at.localeCompare(a.created_at))
+      .slice(0, limit);
+  }
+
+  async sendNudge(input: SendNudgeInput): Promise<LoveNudge> {
+    const store = await readStore();
+    const active = getActiveMember(store);
+    if (!active) throw new Error('Aktif kullanıcı bulunamadı.');
+    const created: LoveNudge = {
+      id: uid(),
+      couple_id: input.couple_id,
+      sender_id: active.user_id,
+      sender_name: active.display_name,
+      kind: input.kind,
+      emoji: input.emoji,
+      label: input.label,
+      note: (input.note || '').trim().slice(0, 140),
+      created_at: new Date().toISOString(),
+    };
+    if (!store.love_nudges) store.love_nudges = [];
+    store.love_nudges.push(created);
+    await writeStore(store);
+    return created;
+  }
+
+  async deleteNudge(id: string): Promise<void> {
+    const store = await readStore();
+    store.love_nudges = (store.love_nudges || []).filter((n) => n.id !== id);
+    await writeStore(store);
+  }
+
   async exportAllData(coupleId: string): Promise<BackupPayload> {
     const store = await readStore();
     if (!store.couple || store.couple.id !== coupleId) {
@@ -1033,6 +1072,7 @@ export class LocalDataService implements DataService {
       countdowns: store.countdowns,
       songs: store.songs,
       future_letters: store.future_letters,
+      love_nudges: store.love_nudges || [],
     };
   }
 
@@ -1059,6 +1099,7 @@ export class LocalDataService implements DataService {
         ...l,
         content: l.content || '',
       })),
+      love_nudges: payload.love_nudges || [],
     };
     await writeStore(store);
   }

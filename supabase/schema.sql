@@ -401,6 +401,56 @@ CREATE TABLE IF NOT EXISTS public.future_letters (
 REVOKE SELECT ON public.future_letters FROM anon, authenticated;
 
 -- ----------------------------------------------------------------------------
+-- 12B. LOVE NUDGES ("Seni Düşündüm" live touches between two phones)
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.love_nudges (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  couple_id UUID NOT NULL REFERENCES public.couples(id) ON DELETE CASCADE,
+  sender_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  sender_name TEXT NOT NULL DEFAULT '',
+  kind TEXT NOT NULL DEFAULT 'thinking' CHECK (kind IN ('thinking', 'miss', 'kiss', 'hug')),
+  emoji TEXT NOT NULL DEFAULT '💕',
+  label TEXT NOT NULL DEFAULT 'Seni düşündüm',
+  note TEXT NOT NULL DEFAULT '',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_love_nudges_couple_created
+  ON public.love_nudges (couple_id, created_at DESC);
+
+ALTER TABLE public.love_nudges ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "love_nudges_select_member" ON public.love_nudges
+  FOR SELECT TO authenticated
+  USING (public.is_couple_member(couple_id));
+
+CREATE POLICY "love_nudges_insert_own" ON public.love_nudges
+  FOR INSERT TO authenticated
+  WITH CHECK (
+    public.is_couple_member(couple_id)
+    AND sender_id = (SELECT auth.uid())
+  );
+
+CREATE POLICY "love_nudges_delete_own" ON public.love_nudges
+  FOR DELETE TO authenticated
+  USING (
+    public.is_couple_member(couple_id)
+    AND sender_id = (SELECT auth.uid())
+  );
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_publication_tables
+    WHERE pubname = 'supabase_realtime'
+      AND schemaname = 'public'
+      AND tablename = 'love_nudges'
+  ) THEN
+    ALTER PUBLICATION supabase_realtime ADD TABLE public.love_nudges;
+  END IF;
+END $$;
+
+-- ----------------------------------------------------------------------------
 -- 13. ROW LEVEL SECURITY POLICIES
 -- ----------------------------------------------------------------------------
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
