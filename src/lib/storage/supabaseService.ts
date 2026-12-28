@@ -1,0 +1,784 @@
+import { supabase } from '../supabase';
+import { YEAR_SUGGESTION_TITLES } from '../constants';
+import type {
+  Activity,
+  BackupPayload,
+  CountdownItem,
+  Couple,
+  CoupleMember,
+  DailyMemory,
+  FutureLetter,
+  MemoryPhoto,
+  MemoryRevision,
+  QuestionAnswer,
+  SessionState,
+  SongItem,
+  SpontaneousActivity,
+  VoiceNote,
+  YearlyGoal,
+  YearRecord,
+} from '../../types';
+import type {
+  CompleteGoalInput,
+  DataService,
+  SaveActivityInput,
+  SaveGoalInput,
+  SaveMemoryInput,
+  UploadPhotoInput,
+  UploadVoiceNoteInput,
+} from './DataService';
+
+const BUCKET = 'memory-photos';
+const signedUrlCache = new Map<string, { url: string; expiresAt: number }>();
+
+function mustClient() {
+  if (!supabase) throw new Error('Supabase yapılandırılmamış.');
+  return supabase;
+}
+
+async function getSignedPhotoUrl(path: string | null): Promise<string | undefined> {
+  if (!path) return undefined;
+  if (path.startsWith('http') || path.startsWith('data:')) return path;
+  const cached = signedUrlCache.get(path);
+  if (cached && cached.expiresAt > Date.now() + 60_000) return cached.url;
+  const client = mustClient();
+  const { data, error } = await client.storage.from(BUCKET).createSignedUrl(path, 3600);
+  if (error || !data?.signedUrl) return undefined;
+  signedUrlCache.set(path, { url: data.signedUrl, expiresAt: Date.now() + 3600_000 });
+  return data.signedUrl;
+}
+
+export class SupabaseDataService implements DataService {
+  readonly mode = 'supabase' as const;
+
+  async getSession(): Promise<SessionState> {
+    const client = mustClient();
+    const { data: authData } = await client.auth.getUser();
+    const user = authData.user;
+    if (!user) return { mode: 'supabase', user: null, couple: null, members: [] };
+
+    const { data: profile } = await client
+      .from('profiles')
+      .select('id, display_name, avatar_color')
+      .eq('id', user.id)
+      .maybeSingle();
+
+    const { data: membership } = await client
+      .from('couple_members')
+      .select('couple_id')
+      .eq('user_id', user.id)
+      .maybeSingle();
+
+    if (!membership?.couple_id) {
+      return {
+        mode: 'supabase',
+        user: {
+          id: user.id,
+          email: user.email,
+          display_name: profile?.display_name || user.email?.split('@')[0] || 'Kullanıcı',
+          avatar_color: profile?.avatar_color || '#E593B0',
+        },
+        couple: null,
+        members: [],
+      };
+    }
+
+    const [{ data: couple }, { data: members }] = await Promise.all([
+      client.from('couples').select('*').eq('id', membership.couple_id).single(),
+      client.from('couple_members').select('*').eq('couple_id', membership.couple_id).order('joined_at'),
+    ]);
+
+    return {
+      mode: 'supabase',
+      user: {
+        id: user.id,
+        email: user.email,
+        display_name: profile?.display_name || user.email?.split('@')[0] || 'Kullanıcı',
+        avatar_color: profile?.avatar_color || '#E593B0',
+      },
+      couple: (couple as Couple) || null,
+      members: (members as CoupleMember[]) || [],
+    };
+  }
+
+  async signUp(email: string, password: string, displayName: string): Promise<SessionState> {
+    const client = mustClient();
+    const { error } = await client.auth.signUp({
+      email,
+      password,
+      options: { data: { display_name: displayName } },
+    });
+    if (error) throw error;
+    return this.getSession();
+  }
+
+  async signIn(email: string, password: string): Promise<SessionState> {
+    const client = mustClient();
+    const { error } = await client.auth.signInWithPassword({ email, password });
+    if (error) throw error;
+    return this.getSession();
+  }
+
+  async signOut(): Promise<void> {
+    signedUrlCache.clear();
+    await mustClient().auth.signOut();
+  }
+
+  async createCouple(params: {
+    name: string;
+    relationship_start_date: string;
+    partner1Name: string;
+  }): Promise<SessionState> {
+    const client = mustClient();
+    const { error } = await client.rpc('create_couple_space', {
+      p_name: params.name,
+      p_start_date: params.relationship_start_date,
+      p_display_name: params.partner1Name,
+    });
+    if (error) throw error;
+    return this.getSession();
+  }
+
+  async joinCoupleByCode(inviteCode: string, displayName: string): Promise<SessionState> {
+    const client = mustClient();
+    const { error } = await client.rpc('join_couple_by_code', {
+      p_invite_code: inviteCode,
+      p_display_name: displayName,
+    });
+    if (error) throw error;
+    return this.getSession();
+  }
+
+  async updateCouple(
+    coupleId: string,
+    patch: Partial<Pick<Couple, 'name' | 'relationship_start_date'>>,
+  ): Promise<Couple> {
+    const { data, error } = await mustClient()
+      .from('couples')
+      .update(patch)
+      .eq('id', coupleId)
+      .select('*')
+      .single();
+    if (error) throw error;
+    return data as Couple;
+  }
+
+  async updateMemberName(_coupleId: string, userId: string, displayName: string): Promise<void> {
+    const client = mustClient();
+    await client.from('profiles').update({ display_name: displayName }).eq('id', userId);
+    await client.from('couple_members').update({ display_name: displayName }).eq('user_id', userId);
+  }
+
+  async listYears(coupleId: string): Promise<YearRecord[]> {
+    const { data, error } = await mustClient()
+      .from('years')
+      .select('*')
+      .eq('couple_id', coupleId)
+      .order('year_number', { ascending: true });
+    if (error) throw error;
+    return (data as YearRecord[]) || [];
+  }
+
+  async createYear(coupleId: string, yearNumber: number, title: string): Promise<YearRecord> {
+    const { data, error } = await mustClient()
+      .from('years')
+      .insert({
+        couple_id: coupleId,
+        year_number: yearNumber,
+        title: title.trim() || YEAR_SUGGESTION_TITLES[yearNumber] || 'Yeni Bir Yıl, Yeni Anılar',
+        is_archived: false,
+      })
+      .select('*')
+      .single();
+    if (error) throw error;
+    return data as YearRecord;
+  }
+
+  async updateYear(
+    yearId: string,
+    patch: Partial<Pick<YearRecord, 'title' | 'closing_message' | 'is_archived'>>,
+  ): Promise<YearRecord> {
+    const { data, error } = await mustClient()
+      .from('years')
+      .update(patch)
+      .eq('id', yearId)
+      .select('*')
+      .single();
+    if (error) throw error;
+    return data as YearRecord;
+  }
+
+  async listMemoriesForCouple(coupleId: string): Promise<DailyMemory[]> {
+    const { data, error } = await mustClient()
+      .from('daily_memories')
+      .select('*')
+      .eq('couple_id', coupleId)
+      .order('memory_date', { ascending: true });
+    if (error) throw error;
+    return (data as DailyMemory[]) || [];
+  }
+
+  async listMemoriesForYear(coupleId: string, yearId: string): Promise<DailyMemory[]> {
+    const { data, error } = await mustClient()
+      .from('daily_memories')
+      .select('*')
+      .eq('couple_id', coupleId)
+      .eq('year_id', yearId)
+      .order('memory_date', { ascending: true });
+    if (error) throw error;
+    return (data as DailyMemory[]) || [];
+  }
+
+  async saveMemory(input: SaveMemoryInput): Promise<DailyMemory> {
+    const client = mustClient();
+    const session = await this.getSession();
+    const user = session.user;
+    if (!user) throw new Error('Oturum bulunamadı.');
+
+    if (input.id) {
+      const { id, author_id: _aid, author_name: _aname, ...rest } = input;
+      const { data, error } = await client
+        .from('daily_memories')
+        .update({
+          ...rest,
+          last_edited_by: user.id,
+          last_edited_by_name: user.display_name,
+        })
+        .eq('id', id)
+        .select('*')
+        .single();
+      if (error) throw error;
+      return data as DailyMemory;
+    }
+
+    const { data, error } = await client
+      .from('daily_memories')
+      .insert({
+        couple_id: input.couple_id,
+        year_id: input.year_id,
+        memory_date: input.memory_date,
+        visibility: input.visibility,
+        what_we_did: input.what_we_did,
+        how_it_went: input.how_it_went,
+        best_moment: input.best_moment,
+        message_to_partner: input.message_to_partner,
+        special_note: input.special_note,
+        mood: input.mood,
+        song_of_day: input.song_of_day,
+        word_of_day: input.word_of_day,
+        emoji_of_day: input.emoji_of_day,
+        unforgettable_detail: input.unforgettable_detail,
+        has_activity: input.has_activity,
+        author_id: user.id,
+        author_name: user.display_name,
+        last_edited_by: user.id,
+        last_edited_by_name: user.display_name,
+      })
+      .select('*')
+      .single();
+    if (error) throw error;
+    return data as DailyMemory;
+  }
+
+  async deleteMemory(memoryId: string): Promise<void> {
+    const { error } = await mustClient().from('daily_memories').delete().eq('id', memoryId);
+    if (error) throw error;
+  }
+
+  async getRevisions(memoryId: string): Promise<MemoryRevision[]> {
+    const { data, error } = await mustClient()
+      .from('memory_revisions')
+      .select('*')
+      .eq('memory_id', memoryId)
+      .order('edited_at', { ascending: false });
+    if (error) throw error;
+    return (data as MemoryRevision[]) || [];
+  }
+
+  async listActivities(coupleId: string, yearId?: string): Promise<Activity[]> {
+    let query = mustClient().from('activities').select('*').eq('couple_id', coupleId);
+    if (yearId) query = query.eq('year_id', yearId);
+    const { data, error } = await query.order('activity_date', { ascending: false });
+    if (error) throw error;
+    return (data as Activity[]) || [];
+  }
+
+  async saveActivity(input: SaveActivityInput): Promise<Activity> {
+    const client = mustClient();
+    const { data: authData } = await client.auth.getUser();
+    if (input.id) {
+      const { id, ...rest } = input;
+      const { data, error } = await client
+        .from('activities')
+        .update(rest)
+        .eq('id', id)
+        .select('*')
+        .single();
+      if (error) throw error;
+      return data as Activity;
+    }
+    const { data, error } = await client
+      .from('activities')
+      .insert({ ...input, author_id: authData.user?.id || null })
+      .select('*')
+      .single();
+    if (error) throw error;
+    return data as Activity;
+  }
+
+  async deleteActivity(activityId: string): Promise<void> {
+    const { error } = await mustClient().from('activities').delete().eq('id', activityId);
+    if (error) throw error;
+  }
+
+  async listPhotos(coupleId: string, yearId?: string): Promise<MemoryPhoto[]> {
+    let query = mustClient().from('memory_photos').select('*').eq('couple_id', coupleId);
+    if (yearId) query = query.eq('year_id', yearId);
+    const { data, error } = await query
+      .order('memory_date', { ascending: false })
+      .order('created_at', { ascending: false });
+    if (error) throw error;
+    const rows = (data as MemoryPhoto[]) || [];
+    return Promise.all(
+      rows.map(async (p) => ({
+        ...p,
+        resolved_url: await getSignedPhotoUrl(p.storage_path),
+      })),
+    );
+  }
+
+  async uploadPhoto(input: UploadPhotoInput): Promise<MemoryPhoto> {
+    const client = mustClient();
+    const { data: authData } = await client.auth.getUser();
+    const path = `${input.couple_id}/${input.memory_date}/${crypto.randomUUID()}.${input.extension}`;
+    const { error: uploadError } = await client.storage
+      .from(BUCKET)
+      .upload(path, input.blob, { contentType: input.mimeType, upsert: false });
+    if (uploadError) throw uploadError;
+
+    const { data, error } = await client
+      .from('memory_photos')
+      .insert({
+        couple_id: input.couple_id,
+        year_id: input.year_id,
+        memory_date: input.memory_date,
+        activity_id: input.activity_id || null,
+        uploaded_by: authData.user?.id || null,
+        storage_path: path,
+        caption: input.caption || '',
+        is_favorite: false,
+        width: input.width ?? null,
+        height: input.height ?? null,
+      })
+      .select('*')
+      .single();
+    if (error) throw error;
+    const row = data as MemoryPhoto;
+    return { ...row, resolved_url: await getSignedPhotoUrl(row.storage_path) };
+  }
+
+  async updatePhoto(
+    photoId: string,
+    patch: Partial<Pick<MemoryPhoto, 'caption' | 'is_favorite' | 'activity_id'>>,
+  ): Promise<MemoryPhoto> {
+    const { data, error } = await mustClient()
+      .from('memory_photos')
+      .update(patch)
+      .eq('id', photoId)
+      .select('*')
+      .single();
+    if (error) throw error;
+    const row = data as MemoryPhoto;
+    return { ...row, resolved_url: await getSignedPhotoUrl(row.storage_path) };
+  }
+
+  async deletePhoto(photo: MemoryPhoto): Promise<void> {
+    const client = mustClient();
+    await client.storage.from(BUCKET).remove([photo.storage_path]);
+    signedUrlCache.delete(photo.storage_path);
+    const { error } = await client.from('memory_photos').delete().eq('id', photo.id);
+    if (error) throw error;
+  }
+
+  async resolveUrl(path: string | null): Promise<string | undefined> {
+    return getSignedPhotoUrl(path);
+  }
+
+  async listVoiceNotes(coupleId: string, yearId?: string): Promise<VoiceNote[]> {
+    let query = mustClient().from('voice_notes').select('*').eq('couple_id', coupleId);
+    if (yearId) query = query.eq('year_id', yearId);
+    const { data, error } = await query
+      .order('memory_date', { ascending: false })
+      .order('created_at', { ascending: false });
+    if (error) throw error;
+    const rows = (data as VoiceNote[]) || [];
+    return Promise.all(
+      rows.map(async (n) => ({
+        ...n,
+        resolved_url: await getSignedPhotoUrl(n.storage_path),
+      })),
+    );
+  }
+
+  async uploadVoiceNote(input: UploadVoiceNoteInput): Promise<VoiceNote> {
+    const client = mustClient();
+    const session = await this.getSession();
+    const path = `${input.couple_id}/audio/${input.memory_date}/${crypto.randomUUID()}.${input.extension}`;
+    const { error: uploadError } = await client.storage
+      .from(BUCKET)
+      .upload(path, input.blob, { contentType: input.mimeType, upsert: false });
+    if (uploadError) throw uploadError;
+
+    const { data, error } = await client
+      .from('voice_notes')
+      .insert({
+        couple_id: input.couple_id,
+        year_id: input.year_id,
+        memory_date: input.memory_date,
+        author_id: input.author_id || session.user?.id || null,
+        author_name: input.author_name || session.user?.display_name || 'Biz',
+        storage_path: path,
+        duration_sec: Math.max(0, Math.round(input.duration_sec)),
+        title: (input.title || '').trim(),
+      })
+      .select('*')
+      .single();
+    if (error) throw error;
+    const row = data as VoiceNote;
+    return { ...row, resolved_url: await getSignedPhotoUrl(row.storage_path) };
+  }
+
+  async deleteVoiceNote(note: VoiceNote): Promise<void> {
+    const client = mustClient();
+    await client.storage.from(BUCKET).remove([note.storage_path]);
+    signedUrlCache.delete(note.storage_path);
+    const { error } = await client.from('voice_notes').delete().eq('id', note.id);
+    if (error) throw error;
+  }
+
+  async listGoals(coupleId: string, yearId: string): Promise<YearlyGoal[]> {
+    const { data, error } = await mustClient()
+      .from('yearly_goals')
+      .select('*')
+      .eq('couple_id', coupleId)
+      .eq('year_id', yearId)
+      .order('created_at', { ascending: false });
+    if (error) throw error;
+    const rows = (data as YearlyGoal[]) || [];
+    return Promise.all(
+      rows.map(async (g) => ({
+        ...g,
+        cover_photo_url: await getSignedPhotoUrl(g.cover_photo_path),
+        completion_photo_url: await getSignedPhotoUrl(g.completion_photo_path),
+      })),
+    );
+  }
+
+  async listAllGoals(coupleId: string): Promise<YearlyGoal[]> {
+    const { data, error } = await mustClient()
+      .from('yearly_goals')
+      .select('*')
+      .eq('couple_id', coupleId);
+    if (error) throw error;
+    const rows = (data as YearlyGoal[]) || [];
+    return Promise.all(
+      rows.map(async (g) => ({
+        ...g,
+        cover_photo_url: await getSignedPhotoUrl(g.cover_photo_path),
+        completion_photo_url: await getSignedPhotoUrl(g.completion_photo_path),
+      })),
+    );
+  }
+
+  async saveGoal(input: SaveGoalInput): Promise<YearlyGoal> {
+    const client = mustClient();
+    const { data: authData } = await client.auth.getUser();
+    let coverPath = input.cover_photo_path ?? null;
+    if (input.cover_photo_blob) {
+      coverPath = `${input.couple_id}/goals/${crypto.randomUUID()}.jpg`;
+      const { error: upErr } = await client.storage
+        .from(BUCKET)
+        .upload(coverPath, input.cover_photo_blob, { contentType: 'image/jpeg' });
+      if (upErr) throw upErr;
+    }
+
+    const payload = {
+      couple_id: input.couple_id,
+      year_id: input.year_id,
+      title: input.title,
+      description: input.description,
+      category: input.category,
+      target_date: input.target_date,
+      priority: input.priority,
+      status: input.status,
+      cover_photo_path: coverPath,
+      ...(input.completed_at !== undefined ? { completed_at: input.completed_at } : {}),
+      ...(input.completion_story !== undefined ? { completion_story: input.completion_story } : {}),
+    };
+
+    const query = input.id
+      ? client.from('yearly_goals').update(payload).eq('id', input.id)
+      : client.from('yearly_goals').insert({ ...payload, created_by: authData.user?.id || null });
+
+    const { data, error } = await query.select('*').single();
+    if (error) throw error;
+    const row = data as YearlyGoal;
+    return {
+      ...row,
+      cover_photo_url: await getSignedPhotoUrl(row.cover_photo_path),
+      completion_photo_url: await getSignedPhotoUrl(row.completion_photo_path),
+    };
+  }
+
+  async completeGoal(input: CompleteGoalInput): Promise<YearlyGoal> {
+    const client = mustClient();
+    let completionPath: string | undefined;
+    if (input.completion_photo_blob) {
+      completionPath = `${input.couple_id}/goals/${crypto.randomUUID()}_done.jpg`;
+      const { error: upErr } = await client.storage
+        .from(BUCKET)
+        .upload(completionPath, input.completion_photo_blob, { contentType: 'image/jpeg' });
+      if (upErr) throw upErr;
+    }
+    const { data, error } = await client
+      .from('yearly_goals')
+      .update({
+        status: 'completed',
+        completed_at: input.completed_at,
+        completion_story: input.completion_story,
+        ...(completionPath ? { completion_photo_path: completionPath } : {}),
+      })
+      .eq('id', input.goalId)
+      .select('*')
+      .single();
+    if (error) throw error;
+    const row = data as YearlyGoal;
+    return {
+      ...row,
+      cover_photo_url: await getSignedPhotoUrl(row.cover_photo_path),
+      completion_photo_url: await getSignedPhotoUrl(row.completion_photo_path),
+    };
+  }
+
+  async deleteGoal(goalId: string): Promise<void> {
+    const { error } = await mustClient().from('yearly_goals').delete().eq('id', goalId);
+    if (error) throw error;
+  }
+
+  async listSpontaneous(coupleId: string): Promise<SpontaneousActivity[]> {
+    const { data, error } = await mustClient()
+      .from('spontaneous_activities')
+      .select('*')
+      .eq('couple_id', coupleId)
+      .order('is_done', { ascending: true })
+      .order('created_at', { ascending: false });
+    if (error) throw error;
+    return (data as SpontaneousActivity[]) || [];
+  }
+
+  async saveSpontaneous(input: {
+    id?: string;
+    couple_id: string;
+    title: string;
+    category: string;
+    notes: string;
+  }): Promise<SpontaneousActivity> {
+    const client = mustClient();
+    const { data: authData } = await client.auth.getUser();
+    const query = input.id
+      ? client.from('spontaneous_activities').update(input).eq('id', input.id)
+      : client.from('spontaneous_activities').insert({ ...input, created_by: authData.user?.id || null });
+    const { data, error } = await query.select('*').single();
+    if (error) throw error;
+    return data as SpontaneousActivity;
+  }
+
+  async toggleSpontaneous(item: SpontaneousActivity): Promise<SpontaneousActivity> {
+    const nextDone = !item.is_done;
+    const { data, error } = await mustClient()
+      .from('spontaneous_activities')
+      .update({
+        is_done: nextDone,
+        done_count: nextDone ? item.done_count + 1 : item.done_count,
+        last_done_at: nextDone ? new Date().toISOString() : item.last_done_at,
+      })
+      .eq('id', item.id)
+      .select('*')
+      .single();
+    if (error) throw error;
+    return data as SpontaneousActivity;
+  }
+
+  async deleteSpontaneous(id: string): Promise<void> {
+    const { error } = await mustClient().from('spontaneous_activities').delete().eq('id', id);
+    if (error) throw error;
+  }
+
+  async listAnswers(coupleId: string): Promise<QuestionAnswer[]> {
+    const { data, error } = await mustClient()
+      .from('question_answers')
+      .select('*')
+      .eq('couple_id', coupleId)
+      .order('answered_at', { ascending: false });
+    if (error) throw error;
+    return (data as QuestionAnswer[]) || [];
+  }
+
+  async saveAnswer(input: {
+    couple_id: string;
+    question_id: string;
+    question_text: string;
+    answer_text: string;
+  }): Promise<QuestionAnswer> {
+    const session = await this.getSession();
+    if (!session.user) throw new Error('Oturum bulunamadı.');
+    const { data, error } = await mustClient()
+      .from('question_answers')
+      .insert({
+        ...input,
+        author_id: session.user.id,
+        author_name: session.user.display_name,
+      })
+      .select('*')
+      .single();
+    if (error) throw error;
+    return data as QuestionAnswer;
+  }
+
+  async deleteAnswer(id: string): Promise<void> {
+    const { error } = await mustClient().from('question_answers').delete().eq('id', id);
+    if (error) throw error;
+  }
+
+  async listCountdowns(coupleId: string): Promise<CountdownItem[]> {
+    const { data, error } = await mustClient()
+      .from('countdowns')
+      .select('*')
+      .eq('couple_id', coupleId)
+      .order('target_date', { ascending: true });
+    if (error) throw error;
+    return (data as CountdownItem[]) || [];
+  }
+
+  async saveCountdown(
+    input: Omit<CountdownItem, 'id' | 'created_by' | 'created_at'> & { id?: string },
+  ): Promise<CountdownItem> {
+    const client = mustClient();
+    const { data: authData } = await client.auth.getUser();
+    const query = input.id
+      ? client.from('countdowns').update(input).eq('id', input.id)
+      : client.from('countdowns').insert({ ...input, created_by: authData.user?.id || null });
+    const { data, error } = await query.select('*').single();
+    if (error) throw error;
+    return data as CountdownItem;
+  }
+
+  async deleteCountdown(id: string): Promise<void> {
+    const { error } = await mustClient().from('countdowns').delete().eq('id', id);
+    if (error) throw error;
+  }
+
+  async listSongs(coupleId: string): Promise<SongItem[]> {
+    const { data, error } = await mustClient()
+      .from('songs')
+      .select('*')
+      .eq('couple_id', coupleId)
+      .order('created_at', { ascending: false });
+    if (error) throw error;
+    return (data as SongItem[]) || [];
+  }
+
+  async saveSong(
+    input: Omit<SongItem, 'id' | 'added_by' | 'added_by_name' | 'created_at'> & { id?: string },
+  ): Promise<SongItem> {
+    const session = await this.getSession();
+    const query = input.id
+      ? mustClient().from('songs').update(input).eq('id', input.id)
+      : mustClient().from('songs').insert({
+          ...input,
+          added_by: session.user?.id || null,
+          added_by_name: session.user?.display_name || 'Biz',
+        });
+    const { data, error } = await query.select('*').single();
+    if (error) throw error;
+    return data as SongItem;
+  }
+
+  async deleteSong(id: string): Promise<void> {
+    const { error } = await mustClient().from('songs').delete().eq('id', id);
+    if (error) throw error;
+  }
+
+  async listFutureLetters(coupleId: string): Promise<FutureLetter[]> {
+    // Calls SECURITY DEFINER RPC that strips locked letter content server-side
+    const { data, error } = await mustClient().rpc('get_future_letters', {
+      p_couple_id: coupleId,
+    });
+    if (error) throw error;
+    return (data as FutureLetter[]) || [];
+  }
+
+  async createFutureLetter(input: {
+    couple_id: string;
+    recipient_name: string;
+    title: string;
+    content: string;
+    unlock_date: string;
+  }): Promise<FutureLetter> {
+    const session = await this.getSession();
+    if (!session.user) throw new Error('Oturum bulunamadı.');
+    const { error } = await mustClient().from('future_letters').insert({
+      ...input,
+      author_id: session.user.id,
+      author_name: session.user.display_name,
+    });
+    if (error) throw error;
+    const all = await this.listFutureLetters(input.couple_id);
+    return all[0];
+  }
+
+  async deleteFutureLetter(id: string): Promise<void> {
+    const { error } = await mustClient().from('future_letters').delete().eq('id', id);
+    if (error) throw error;
+  }
+
+  async exportAllData(coupleId: string): Promise<BackupPayload> {
+    const session = await this.getSession();
+    if (!session.couple) throw new Error('Ortak alan bulunamadı.');
+    const [years, memories, activities, photos, goals, spontaneous, answers, countdowns, songs, letters] =
+      await Promise.all([
+        this.listYears(coupleId),
+        this.listMemoriesForCouple(coupleId),
+        this.listActivities(coupleId),
+        this.listPhotos(coupleId),
+        this.listAllGoals(coupleId),
+        this.listSpontaneous(coupleId),
+        this.listAnswers(coupleId),
+        this.listCountdowns(coupleId),
+        this.listSongs(coupleId),
+        this.listFutureLetters(coupleId),
+      ]);
+
+    return {
+      version: 1,
+      exported_at: new Date().toISOString(),
+      couple: session.couple,
+      members: session.members,
+      years,
+      daily_memories: memories,
+      memory_revisions: [],
+      activities,
+      memory_photos: photos.map(({ resolved_url: _u, ...rest }) => rest),
+      yearly_goals: goals.map(({ cover_photo_url: _c, completion_photo_url: _d, ...rest }) => rest),
+      spontaneous_activities: spontaneous,
+      question_answers: answers,
+      countdowns,
+      songs,
+      future_letters: letters.map(({ is_unlocked: _u, ...rest }) => rest),
+    };
+  }
+
+  async importAllData(): Promise<void> {
+    throw new Error('Bulut modunda toplu içe aktarma güvenlik nedeniyle Supabase SQL/Dashboard üzerinden yapılır.');
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "name": "Bizim Küçük Evrenimiz",
+  "short_name": "Evrenimiz",
+  "description": "Taha & Asude'nin birlikte biriktirdiği dijital zaman kapsülü.",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#F2BFD1",
+  "background_color": "#FDFBF7",
+  "lang": "tr",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
