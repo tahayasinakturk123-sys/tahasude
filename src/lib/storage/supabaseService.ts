@@ -103,12 +103,17 @@ export class SupabaseDataService implements DataService {
 
   async signUp(email: string, password: string, displayName: string): Promise<SessionState> {
     const client = mustClient();
-    const { error } = await client.auth.signUp({
+    const { data, error } = await client.auth.signUp({
       email,
       password,
       options: { data: { display_name: displayName } },
     });
     if (error) throw error;
+    if (data.user && !data.session) {
+      throw new Error(
+        'CONFIRM_EMAIL: Hesabınız oluşturuldu! E-posta kutunuzdaki onay linkine tıklayıp ardından Giriş Yap sekmesinden giriş yapın.',
+      );
+    }
     return this.getSession();
   }
 

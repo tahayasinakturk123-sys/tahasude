@@ -80,6 +80,7 @@ $$;
 CREATE OR REPLACE FUNCTION public.enforce_max_two_members()
 RETURNS TRIGGER
 LANGUAGE plpgsql
+SET search_path = public
 AS $$
 DECLARE
   member_count INT;
@@ -286,7 +287,8 @@ CREATE INDEX IF NOT EXISTS idx_voice_notes_couple_year
 ALTER TABLE public.voice_notes ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "voice_notes_all_member" ON public.voice_notes
-  FOR ALL USING (public.is_couple_member(couple_id))
+  FOR ALL TO authenticated
+  USING (public.is_couple_member(couple_id))
   WITH CHECK (public.is_couple_member(couple_id));
 
 -- ----------------------------------------------------------------------------
@@ -419,116 +421,133 @@ ALTER TABLE public.future_letters ENABLE ROW LEVEL SECURITY;
 
 -- Profiles
 CREATE POLICY "profiles_select_own_or_partner" ON public.profiles
-  FOR SELECT USING (
-    id = auth.uid() OR EXISTS (
+  FOR SELECT TO authenticated USING (
+    id = (SELECT auth.uid()) OR EXISTS (
       SELECT 1 FROM public.couple_members m1
       JOIN public.couple_members m2 ON m1.couple_id = m2.couple_id
-      WHERE m1.user_id = auth.uid() AND m2.user_id = profiles.id
+      WHERE m1.user_id = (SELECT auth.uid()) AND m2.user_id = profiles.id
     )
   );
 CREATE POLICY "profiles_update_own" ON public.profiles
-  FOR UPDATE USING (id = auth.uid()) WITH CHECK (id = auth.uid());
+  FOR UPDATE TO authenticated
+  USING (id = (SELECT auth.uid()))
+  WITH CHECK (id = (SELECT auth.uid()));
 
 -- Couples
 CREATE POLICY "couples_select_member" ON public.couples
-  FOR SELECT USING (public.is_couple_member(id));
+  FOR SELECT TO authenticated USING (public.is_couple_member(id));
 CREATE POLICY "couples_update_member" ON public.couples
-  FOR UPDATE USING (public.is_couple_member(id)) WITH CHECK (public.is_couple_member(id));
+  FOR UPDATE TO authenticated
+  USING (public.is_couple_member(id))
+  WITH CHECK (public.is_couple_member(id));
 
 -- Couple members
 CREATE POLICY "couple_members_select_member" ON public.couple_members
-  FOR SELECT USING (public.is_couple_member(couple_id));
+  FOR SELECT TO authenticated USING (public.is_couple_member(couple_id));
 CREATE POLICY "couple_members_update_own" ON public.couple_members
-  FOR UPDATE USING (user_id = auth.uid()) WITH CHECK (user_id = auth.uid());
+  FOR UPDATE TO authenticated
+  USING (user_id = (SELECT auth.uid()))
+  WITH CHECK (user_id = (SELECT auth.uid()));
 
 -- Years
 CREATE POLICY "years_all_member" ON public.years
-  FOR ALL USING (public.is_couple_member(couple_id))
+  FOR ALL TO authenticated
+  USING (public.is_couple_member(couple_id))
   WITH CHECK (public.is_couple_member(couple_id));
 
--- Daily memories (shared visible to both; personal visible only to author)
+-- Daily memories (shared visible to both; personal visible only to author; each edits/deletes own)
 CREATE POLICY "memories_select" ON public.daily_memories
-  FOR SELECT USING (
+  FOR SELECT TO authenticated USING (
     public.is_couple_member(couple_id)
-    AND (visibility = 'shared' OR author_id = auth.uid())
+    AND (visibility = 'shared' OR author_id = (SELECT auth.uid()))
   );
 CREATE POLICY "memories_insert" ON public.daily_memories
-  FOR INSERT WITH CHECK (
-    public.is_couple_member(couple_id) AND author_id = auth.uid()
+  FOR INSERT TO authenticated WITH CHECK (
+    public.is_couple_member(couple_id) AND author_id = (SELECT auth.uid())
   );
 CREATE POLICY "memories_update" ON public.daily_memories
-  FOR UPDATE USING (
-    public.is_couple_member(couple_id) AND author_id = auth.uid()
+  FOR UPDATE TO authenticated USING (
+    public.is_couple_member(couple_id) AND author_id = (SELECT auth.uid())
   )
   WITH CHECK (
-    public.is_couple_member(couple_id) AND author_id = auth.uid()
+    public.is_couple_member(couple_id) AND author_id = (SELECT auth.uid())
   );
 CREATE POLICY "memories_delete" ON public.daily_memories
-  FOR DELETE USING (
-    public.is_couple_member(couple_id) AND author_id = auth.uid()
+  FOR DELETE TO authenticated USING (
+    public.is_couple_member(couple_id) AND author_id = (SELECT auth.uid())
   );
 
 -- Memory revisions
 CREATE POLICY "revisions_select_member" ON public.memory_revisions
-  FOR SELECT USING (
+  FOR SELECT TO authenticated USING (
     public.is_couple_member(couple_id) AND EXISTS (
       SELECT 1 FROM public.daily_memories dm
       WHERE dm.id = memory_revisions.memory_id
-        AND (dm.visibility = 'shared' OR dm.author_id = auth.uid())
+        AND (dm.visibility = 'shared' OR dm.author_id = (SELECT auth.uid()))
     )
   );
 
 -- Activities
 CREATE POLICY "activities_all_member" ON public.activities
-  FOR ALL USING (public.is_couple_member(couple_id))
+  FOR ALL TO authenticated
+  USING (public.is_couple_member(couple_id))
   WITH CHECK (public.is_couple_member(couple_id));
 
 -- Memory photos
 CREATE POLICY "photos_all_member" ON public.memory_photos
-  FOR ALL USING (public.is_couple_member(couple_id))
+  FOR ALL TO authenticated
+  USING (public.is_couple_member(couple_id))
   WITH CHECK (public.is_couple_member(couple_id));
 
 -- Yearly goals
 CREATE POLICY "goals_all_member" ON public.yearly_goals
-  FOR ALL USING (public.is_couple_member(couple_id))
+  FOR ALL TO authenticated
+  USING (public.is_couple_member(couple_id))
   WITH CHECK (public.is_couple_member(couple_id));
 
 -- Spontaneous activities
 CREATE POLICY "spontaneous_all_member" ON public.spontaneous_activities
-  FOR ALL USING (public.is_couple_member(couple_id))
+  FOR ALL TO authenticated
+  USING (public.is_couple_member(couple_id))
   WITH CHECK (public.is_couple_member(couple_id));
 
 -- Special questions
 CREATE POLICY "questions_select" ON public.special_questions
-  FOR SELECT USING (couple_id IS NULL OR public.is_couple_member(couple_id));
+  FOR SELECT TO authenticated
+  USING (couple_id IS NULL OR public.is_couple_member(couple_id));
 CREATE POLICY "questions_insert" ON public.special_questions
-  FOR INSERT WITH CHECK (couple_id IS NOT NULL AND public.is_couple_member(couple_id));
+  FOR INSERT TO authenticated
+  WITH CHECK (couple_id IS NOT NULL AND public.is_couple_member(couple_id));
 CREATE POLICY "questions_delete" ON public.special_questions
-  FOR DELETE USING (couple_id IS NOT NULL AND public.is_couple_member(couple_id));
+  FOR DELETE TO authenticated
+  USING (couple_id IS NOT NULL AND public.is_couple_member(couple_id));
 
 -- Question answers
 CREATE POLICY "answers_all_member" ON public.question_answers
-  FOR ALL USING (public.is_couple_member(couple_id))
+  FOR ALL TO authenticated
+  USING (public.is_couple_member(couple_id))
   WITH CHECK (public.is_couple_member(couple_id));
 
 -- Countdowns
 CREATE POLICY "countdowns_all_member" ON public.countdowns
-  FOR ALL USING (public.is_couple_member(couple_id))
+  FOR ALL TO authenticated
+  USING (public.is_couple_member(couple_id))
   WITH CHECK (public.is_couple_member(couple_id));
 
 -- Songs
 CREATE POLICY "songs_all_member" ON public.songs
-  FOR ALL USING (public.is_couple_member(couple_id))
+  FOR ALL TO authenticated
+  USING (public.is_couple_member(couple_id))
   WITH CHECK (public.is_couple_member(couple_id));
 
 -- Future letters (INSERT & DELETE only via RLS; SELECT exclusively via locked RPC)
 CREATE POLICY "future_letters_insert_member" ON public.future_letters
-  FOR INSERT WITH CHECK (
-    public.is_couple_member(couple_id) AND author_id = auth.uid()
+  FOR INSERT TO authenticated WITH CHECK (
+    public.is_couple_member(couple_id) AND author_id = (SELECT auth.uid())
   );
 CREATE POLICY "future_letters_delete_author" ON public.future_letters
-  FOR DELETE USING (
-    public.is_couple_member(couple_id) AND author_id = auth.uid()
+  FOR DELETE TO authenticated USING (
+    public.is_couple_member(couple_id) AND author_id = (SELECT auth.uid())
   );
 
 -- ----------------------------------------------------------------------------
@@ -664,12 +683,20 @@ AS $$
   ORDER BY fl.unlock_date ASC, fl.created_at DESC;
 $$;
 
+REVOKE EXECUTE ON FUNCTION public.handle_new_user() FROM PUBLIC, anon, authenticated;
+REVOKE EXECUTE ON FUNCTION public.archive_memory_revision() FROM PUBLIC, anon, authenticated;
+REVOKE EXECUTE ON FUNCTION public.is_couple_member(UUID) FROM PUBLIC, anon;
+REVOKE EXECUTE ON FUNCTION public.create_couple_space(TEXT, TEXT, TEXT) FROM PUBLIC, anon;
+REVOKE EXECUTE ON FUNCTION public.join_couple_by_code(TEXT, TEXT) FROM PUBLIC, anon;
+REVOKE EXECUTE ON FUNCTION public.get_future_letters(UUID) FROM PUBLIC, anon;
+
+GRANT EXECUTE ON FUNCTION public.is_couple_member(UUID) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.create_couple_space(TEXT, TEXT, TEXT) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.join_couple_by_code(TEXT, TEXT) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.get_future_letters(UUID) TO authenticated;
 
 -- ----------------------------------------------------------------------------
--- 15. PRIVATE STORAGE BUCKET FOR MEMORY PHOTOS
+-- 15. PRIVATE STORAGE BUCKET FOR MEMORY PHOTOS & VOICE NOTES
 -- ----------------------------------------------------------------------------
 INSERT INTO storage.buckets (id, name, public)
 VALUES ('memory-photos', 'memory-photos', FALSE)
@@ -681,29 +708,30 @@ DROP POLICY IF EXISTS "memory_photos_storage_update" ON storage.objects;
 DROP POLICY IF EXISTS "memory_photos_storage_delete" ON storage.objects;
 
 CREATE POLICY "memory_photos_storage_select" ON storage.objects
-  FOR SELECT USING (
+  FOR SELECT TO authenticated USING (
     bucket_id = 'memory-photos'
-    AND auth.role() = 'authenticated'
     AND public.is_couple_member(((storage.foldername(name))[1])::UUID)
   );
 
 CREATE POLICY "memory_photos_storage_insert" ON storage.objects
-  FOR INSERT WITH CHECK (
+  FOR INSERT TO authenticated WITH CHECK (
     bucket_id = 'memory-photos'
-    AND auth.role() = 'authenticated'
     AND public.is_couple_member(((storage.foldername(name))[1])::UUID)
   );
 
 CREATE POLICY "memory_photos_storage_update" ON storage.objects
-  FOR UPDATE USING (
+  FOR UPDATE TO authenticated
+  USING (
     bucket_id = 'memory-photos'
-    AND auth.role() = 'authenticated'
+    AND public.is_couple_member(((storage.foldername(name))[1])::UUID)
+  )
+  WITH CHECK (
+    bucket_id = 'memory-photos'
     AND public.is_couple_member(((storage.foldername(name))[1])::UUID)
   );
 
 CREATE POLICY "memory_photos_storage_delete" ON storage.objects
-  FOR DELETE USING (
+  FOR DELETE TO authenticated USING (
     bucket_id = 'memory-photos'
-    AND auth.role() = 'authenticated'
     AND public.is_couple_member(((storage.foldername(name))[1])::UUID)
   );

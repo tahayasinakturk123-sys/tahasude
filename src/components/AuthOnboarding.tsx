@@ -41,7 +41,13 @@ export const AuthOnboarding: React.FC = () => {
       await applySession(session);
       showToast(authTab === 'signup' ? 'Hesabınız oluşturuldu!' : 'Hoş geldiniz!', 'romantic');
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Giriş yapılamadı.', 'error');
+      const msg = err instanceof Error ? err.message : 'Giriş yapılamadı.';
+      if (msg.startsWith('CONFIRM_EMAIL:')) {
+        showToast(msg.replace('CONFIRM_EMAIL:', '').trim(), 'romantic');
+        setAuthTab('signin');
+      } else {
+        showToast(msg, 'error');
+      }
     } finally {
       setBusy(false);
     }
