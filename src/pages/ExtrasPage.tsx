@@ -1,6 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
+  ArrowRight,
+  BookHeart,
+  ChevronLeft,
+  ChevronRight,
   Clock,
+  Edit3,
   ExternalLink,
   Lock,
   MailOpen,
@@ -8,22 +13,46 @@ import {
   Music,
   Plus,
   RefreshCw,
+  Search,
   Trash2,
 } from 'lucide-react';
 import { useUniverse } from '../context/UniverseContext';
 import { dataService } from '../lib/storage';
 import { COUNTDOWN_CATEGORIES, SPECIAL_QUESTIONS_POOL } from '../lib/constants';
-import { computeCountdown, daysUntilDate, formatShortDate, getTodayIso } from '../lib/dateUtils';
+import { addDaysIso, computeCountdown, daysUntilDate, formatShortDate, getTodayIso, parseIsoDate } from '../lib/dateUtils';
+import { triggerFloatingHearts } from '../lib/confetti';
 import type { CountdownItem, FutureLetter, QuestionAnswer, SongItem } from '../types';
 
-type ExtraTab = 'questions' | 'countdowns' | 'songs' | 'letters';
+type ExtraTab = 'questions' | 'answers' | 'countdowns' | 'songs' | 'letters';
+type ArchiveFilter = 'all' | 'both' | 'taha' | 'asude';
+
+function getDailyQuestionForDate(isoDate: string): { questionId: string; questionText: string; index: number } {
+  const epoch = parseIsoDate('2026-01-20').getTime();
+  const target = parseIsoDate(isoDate).getTime();
+  const diffDays = Math.round((target - epoch) / 86_400_000);
+  const len = SPECIAL_QUESTIONS_POOL.length;
+  const idx = ((diffDays % len) + len) % len;
+  return {
+    questionId: `daily-${isoDate}`,
+    questionText: SPECIAL_QUESTIONS_POOL[idx],
+    index: idx,
+  };
+}
+
+function getPartnerBadgeClass(name: string): string {
+  const lower = name.trim().toLocaleLowerCase('tr-TR');
+  if (lower === 'asude') {
+    return 'bg-blush-100 text-blush-500 dark:bg-blush-500/20 dark:text-blush-200';
+  }
+  return 'bg-lavender-100 text-lavender-500 dark:bg-lavender-500/20 dark:text-lavender-200';
+}
 
 export const ExtrasPage: React.FC = () => {
   const { couple, members, user, dataVersion, bumpDataVersion, showToast, requestConfirm, getMemberName } = useUniverse();
 
   const [tab, setTab] = useState<ExtraTab>(() => {
     const saved = sessionStorage.getItem('olu_extras_tab') as ExtraTab | null;
-    if (saved && ['questions', 'countdowns', 'songs', 'letters'].includes(saved)) {
+    if (saved && ['questions', 'answers', 'countdowns', 'songs', 'letters'].includes(saved)) {
       sessionStorage.removeItem('olu_extras_tab');
       return saved;
     }
@@ -31,12 +60,17 @@ export const ExtrasPage: React.FC = () => {
   });
 
   // Questions state
-  const [questionIdx, setQuestionIdx] = useState(() => {
-    const dayOfYear = Math.floor((Date.now() - new Date(new Date().getFullYear(), 0, 0).getTime()) / 86400000);
-    return dayOfYear % SPECIAL_QUESTIONS_POOL.length;
-  });
+  const todayIso = getTodayIso();
+  const [selectedQuestionDate, setSelectedQuestionDate] = useState<string>(todayIso);
+  const [customQuestionIdx, setCustomQuestionIdx] = useState<number | null>(null);
   const [answers, setAnswers] = useState<QuestionAnswer[]>([]);
   const [answerDraft, setAnswerDraft] = useState('');
+  const [editingAnswerId, setEditingAnswerId] = useState<string | null>(null);
+  const [savingAnswer, setSavingAnswer] = useState(false);
+
+  // Answer archive filters
+  const [archiveFilter, setArchiveFilter] = useState<ArchiveFilter>('all');
+  const [archiveSearch, setArchiveSearch] = useState('');
 
   // Countdowns state
   const [countdowns, setCountdowns] = useState<CountdownItem[]>([]);
@@ -93,23 +127,133 @@ export const ExtrasPage: React.FC = () => {
     if (partner && !letterRecipient) setLetterRecipient(partner.display_name);
   }, [members, user?.id, letterRecipient]);
 
-  const currentQuestion = SPECIAL_QUESTIONS_POOL[questionIdx];
-  const currentQId = `q-${questionIdx}`;
-  const currentAnswers = answers.filter((a) => a.question_id === currentQId);
+  const activeDaily = getDailyQuestionForDate(selectedQuestionDate);
+  const currentQId = customQuestionIdx !== null ? `q-${customQuestionIdx}` : activeDaily.questionId;
+  const currentQuestion =
+    customQuestionIdx !== null ? SPECIAL_QUESTIONS_POOL[customQuestionIdx] : activeDaily.questionText;
+  const currentAnswers = useMemo(
+    () => answers.filter((a) => a.question_id === currentQId),
+    [answers, currentQId],
+  );
+  const myAnswer = useMemo(
+    () => currentAnswers.find((a) => a.author_id === user?.id) || null,
+    [currentAnswers, user?.id],
+  );
+  const partnerMember = useMemo(
+    () => members.find((m) => m.user_id !== user?.id) || null,
+    [members, user?.id],
+  );
+  const partnerDisplayName =
+    partnerMember?.display_name ||
+    (user?.display_name?.toLocaleLowerCase('tr-TR') === 'asude' ? 'Taha' : 'Asude');
+  const partnerAnswer = useMemo(
+    () => currentAnswers.find((a) => a.author_id !== user?.id) || null,
+    [currentAnswers, user?.id],
+  );
+
+  // Group all answers by question_id for the dedicated "Cevap Arşivimiz" view
+  const groupedArchive = useMemo(() => {
+    const map = new Map<
+      string,
+      {
+        questionId: string;
+        questionText: string;
+        dailyDate: string | null;
+        latestAt: string;
+        items: QuestionAnswer[];
+        distinctAuthors: Set<string>;
+      }
+    >();
+
+    for (const a of answers) {
+      const existing = map.get(a.question_id);
+      if (existing) {
+        existing.items.push(a);
+        existing.distinctAuthors.add(a.author_id);
+        if (a.answered_at > existing.latestAt) existing.latestAt = a.answered_at;
+      } else {
+        map.set(a.question_id, {
+          questionId: a.question_id,
+          questionText: a.question_text,
+          dailyDate: a.question_id.startsWith('daily-') ? a.question_id.slice(6) : null,
+          latestAt: a.answered_at,
+          items: [a],
+          distinctAuthors: new Set([a.author_id]),
+        });
+      }
+    }
+
+    return Array.from(map.values()).sort((a, b) => b.latestAt.localeCompare(a.latestAt));
+  }, [answers]);
+
+  const filteredArchive = useMemo(() => {
+    const q = archiveSearch.trim().toLocaleLowerCase('tr-TR');
+    return groupedArchive.filter((group) => {
+      if (archiveFilter === 'both' && group.distinctAuthors.size < 2) return false;
+      if (archiveFilter === 'taha' || archiveFilter === 'asude') {
+        const hasAuthor = group.items.some(
+          (item) => getMemberName(item.author_id, item.author_name).toLocaleLowerCase('tr-TR') === archiveFilter,
+        );
+        if (!hasAuthor) return false;
+      }
+      if (q) {
+        const matchQ = group.questionText.toLocaleLowerCase('tr-TR').includes(q);
+        const matchA = group.items.some(
+          (i) =>
+            i.answer_text.toLocaleLowerCase('tr-TR').includes(q) ||
+            getMemberName(i.author_id, i.author_name).toLocaleLowerCase('tr-TR').includes(q),
+        );
+        if (!matchQ && !matchA) return false;
+      }
+      return true;
+    });
+  }, [groupedArchive, archiveFilter, archiveSearch, getMemberName]);
 
   const handleSaveAnswer = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!couple || !answerDraft.trim()) return;
-    const saved = await dataService.saveAnswer({
-      couple_id: couple.id,
-      question_id: currentQId,
-      question_text: currentQuestion,
-      answer_text: answerDraft.trim(),
-    });
-    setAnswers((prev) => [saved, ...prev]);
+    if (!couple || !answerDraft.trim() || savingAnswer) return;
+    setSavingAnswer(true);
+    try {
+      const saved = await dataService.saveAnswer({
+        id: editingAnswerId || undefined,
+        couple_id: couple.id,
+        question_id: currentQId,
+        question_text: currentQuestion,
+        answer_text: answerDraft.trim(),
+      });
+      setAnswers((prev) =>
+        editingAnswerId
+          ? prev.map((a) => (a.id === saved.id ? saved : a))
+          : [saved, ...prev],
+      );
+      setAnswerDraft('');
+      setEditingAnswerId(null);
+      bumpDataVersion();
+      triggerFloatingHearts();
+      showToast(
+        `${user?.display_name || 'Sen'} olarak cevabın ${editingAnswerId ? 'güncellendi' : 'kaydedildi'} 💕`,
+        'romantic',
+      );
+    } catch {
+      showToast('Cevap kaydedilemedi, lütfen tekrar dene.', 'error');
+    } finally {
+      setSavingAnswer(false);
+    }
+  };
+
+  const handleJumpToQuestion = (questionId: string) => {
+    setEditingAnswerId(null);
     setAnswerDraft('');
-    bumpDataVersion();
-    showToast('Cevabınız kaydedildi!', 'romantic');
+    if (questionId.startsWith('daily-')) {
+      setCustomQuestionIdx(null);
+      setSelectedQuestionDate(questionId.slice(6));
+    } else if (questionId.startsWith('q-')) {
+      const parsed = Number(questionId.slice(2));
+      if (Number.isInteger(parsed) && parsed >= 0 && parsed < SPECIAL_QUESTIONS_POOL.length) {
+        setCustomQuestionIdx(parsed);
+      }
+    }
+    setTab('questions');
   };
 
   const handleAddCountdown = async (e: React.FormEvent) => {
@@ -169,7 +313,8 @@ export const ExtrasPage: React.FC = () => {
   };
 
   const tabs: Array<{ id: ExtraTab; label: string; icon: React.FC<{ className?: string }> }> = [
-    { id: 'questions', label: 'Bize Özel Sorular', icon: MessageCircleHeart },
+    { id: 'questions', label: 'Günün Sorusu', icon: MessageCircleHeart },
+    { id: 'answers', label: 'Cevap Arşivimiz', icon: BookHeart },
     { id: 'countdowns', label: 'Geri Sayım', icon: Clock },
     { id: 'songs', label: 'Bizim Şarkılarımız', icon: Music },
     { id: 'letters', label: 'Zaman Kapsülüne Mektup', icon: Lock },
@@ -210,83 +355,367 @@ export const ExtrasPage: React.FC = () => {
       {/* Tab: Questions */}
       {tab === 'questions' && (
         <div className="space-y-5">
-          <div className="glass-card p-6 sm:p-8">
+          <div className="glass-card p-5 sm:p-8">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="pill-badge bg-blush-100 text-blush-500 dark:bg-blush-500/20 dark:text-blush-200">
-                Günün Sorusu #{questionIdx + 1}
-              </span>
-              <button
-                type="button"
-                onClick={() => setQuestionIdx((i) => (i + 1) % SPECIAL_QUESTIONS_POOL.length)}
-                className="btn-secondary text-xs"
-              >
-                <RefreshCw className="h-3.5 w-3.5" />
-                Başka Soru
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="pill-badge bg-blush-100 text-blush-500 dark:bg-blush-500/20 dark:text-blush-200">
+                  {customQuestionIdx !== null
+                    ? `Sürpriz Soru #${customQuestionIdx + 1}`
+                    : selectedQuestionDate === todayIso
+                      ? `Bugünün Romantik Sorusu • ${formatShortDate(selectedQuestionDate)}`
+                      : `Önceki Gün • ${formatShortDate(selectedQuestionDate)}`}
+                </span>
+                <span
+                  className={`pill-badge ${getPartnerBadgeClass(user?.display_name || 'Taha')}`}
+                >
+                  Cevaplayan: {user?.display_name || 'Sen'}
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCustomQuestionIdx(null);
+                    setEditingAnswerId(null);
+                    setAnswerDraft('');
+                    setSelectedQuestionDate((d) => addDaysIso(d, -1));
+                  }}
+                  className="btn-secondary px-3 py-1.5 text-xs"
+                  title="Önceki günün sorusu"
+                >
+                  <ChevronLeft className="h-3.5 w-3.5" />
+                  Önceki Gün
+                </button>
+                {(customQuestionIdx !== null || selectedQuestionDate !== todayIso) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCustomQuestionIdx(null);
+                      setEditingAnswerId(null);
+                      setAnswerDraft('');
+                      setSelectedQuestionDate(todayIso);
+                    }}
+                    className="btn-secondary px-3 py-1.5 text-xs"
+                  >
+                    Bugün
+                  </button>
+                )}
+                {customQuestionIdx === null && selectedQuestionDate < todayIso && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingAnswerId(null);
+                      setAnswerDraft('');
+                      setSelectedQuestionDate((d) => addDaysIso(d, 1));
+                    }}
+                    className="btn-secondary px-2.5 py-1.5 text-xs"
+                    title="Sonraki günün sorusu"
+                    aria-label="Sonraki gün"
+                  >
+                    <ChevronRight className="h-3.5 w-3.5" />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingAnswerId(null);
+                    setAnswerDraft('');
+                    setCustomQuestionIdx((prev) =>
+                      prev === null
+                        ? (activeDaily.index + 1) % SPECIAL_QUESTIONS_POOL.length
+                        : (prev + 1) % SPECIAL_QUESTIONS_POOL.length,
+                    );
+                  }}
+                  className="btn-secondary px-3 py-1.5 text-xs"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  Başka Soru
+                </button>
+              </div>
             </div>
 
-            <h2 className="mt-4 font-display text-3xl font-semibold leading-snug text-stone-900 dark:text-white sm:text-4xl">
+            <h2 className="mt-4 font-display text-2xl font-semibold leading-snug text-stone-900 dark:text-white sm:text-4xl">
               {currentQuestion}
             </h2>
 
-            <form onSubmit={handleSaveAnswer} className="mt-5 space-y-3">
-              <textarea
-                rows={3}
-                required
-                value={answerDraft}
-                onChange={(e) => setAnswerDraft(e.target.value)}
-                placeholder={`${user?.display_name || 'Sen'}, cevabını buraya yaz...`}
-                className="glass-input"
-              />
-              <button type="submit" className="btn-primary text-xs">
-                Cevabımı Kaydet
-              </button>
-            </form>
+            {(!myAnswer || editingAnswerId === myAnswer.id) && (
+              <form onSubmit={handleSaveAnswer} className="mt-5 space-y-3">
+                <textarea
+                  rows={3}
+                  required
+                  value={answerDraft}
+                  onChange={(e) => setAnswerDraft(e.target.value)}
+                  placeholder={`${user?.display_name || 'Sen'}, kalbinden geçen cevabı buraya yaz...`}
+                  className="glass-input"
+                />
+                <div className="flex flex-wrap items-center gap-2">
+                  <button type="submit" disabled={savingAnswer} className="btn-primary text-xs">
+                    {editingAnswerId ? 'Cevabımı Güncelle' : 'Cevabımı Kaydet'}
+                  </button>
+                  {editingAnswerId && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingAnswerId(null);
+                        setAnswerDraft('');
+                      }}
+                      className="btn-secondary text-xs"
+                    >
+                      İptal
+                    </button>
+                  )}
+                </div>
+              </form>
+            )}
 
-            {currentAnswers.length > 0 && (
-              <div className="mt-6 space-y-2.5 border-t border-stone-200/60 pt-5 dark:border-white/10">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-stone-500">Bu Soruya Verilen Cevaplar</h3>
-                {currentAnswers.map((a) => (
-                  <div key={a.id} className="rounded-2xl bg-white/70 p-4 dark:bg-night-900/50">
-                    <div className="flex items-center justify-between text-xs text-stone-500">
-                      <strong className="font-semibold text-blush-500 dark:text-blush-300">{a.author_name}</strong>
-                      <span>{new Date(a.answered_at).toLocaleDateString('tr-TR')}</span>
+            {/* Side-by-Side Couple Answers for This Question */}
+            <div className="mt-6 border-t border-stone-200/60 pt-5 dark:border-white/10">
+              <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                Karşılıklı Cevaplar
+              </h3>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {/* Logged-in Partner's Card */}
+                {myAnswer ? (
+                  <div className="rounded-2xl bg-white/75 p-4 ring-1 ring-stone-200/60 dark:bg-night-900/55 dark:ring-white/10">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className={`pill-badge ${getPartnerBadgeClass(user?.display_name || myAnswer.author_name)}`}>
+                        {getMemberName(myAnswer.author_id, myAnswer.author_name)}
+                      </span>
+                      <div className="flex items-center gap-1 text-[11px] text-stone-400">
+                        <span>{formatShortDate(myAnswer.answered_at)}</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingAnswerId(myAnswer.id);
+                            setAnswerDraft(myAnswer.answer_text);
+                          }}
+                          className="rounded-lg p-1 text-stone-400 transition hover:bg-lavender-50 hover:text-lavender-500 dark:hover:bg-white/10"
+                          title="Düzenle"
+                          aria-label="Cevabı düzenle"
+                        >
+                          <Edit3 className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await dataService.deleteAnswer(myAnswer.id);
+                            setAnswers((prev) => prev.filter((x) => x.id !== myAnswer.id));
+                            setEditingAnswerId(null);
+                            setAnswerDraft('');
+                            bumpDataVersion();
+                          }}
+                          className="rounded-lg p-1 text-stone-400 transition hover:bg-rose-50 hover:text-rose-500 dark:hover:bg-rose-500/15"
+                          title="Sil"
+                          aria-label="Cevabı sil"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
                     </div>
-                    <p className="mt-1.5 text-sm leading-relaxed text-stone-700 dark:text-stone-200">
-                      {a.answer_text}
+                    <p className="mt-2.5 whitespace-pre-wrap text-sm leading-relaxed text-stone-700 dark:text-stone-200">
+                      {myAnswer.answer_text}
                     </p>
                   </div>
-                ))}
+                ) : (
+                  <div className="flex items-center justify-center rounded-2xl border border-dashed border-blush-200/80 bg-blush-50/40 p-4 text-center text-xs text-stone-500 dark:border-white/10 dark:bg-white/5 dark:text-stone-400">
+                    {user?.display_name || 'Sen'} henüz bu soruyu yanıtlamadın.
+                  </div>
+                )}
+
+                {/* Other Partner's Card */}
+                {partnerAnswer ? (
+                  <div className="rounded-2xl bg-gradient-to-br from-blush-50/70 to-lavender-50/60 p-4 ring-1 ring-blush-100/80 dark:from-blush-500/10 dark:to-lavender-500/10 dark:ring-white/10">
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className={`pill-badge ${getPartnerBadgeClass(
+                          getMemberName(partnerAnswer.author_id, partnerAnswer.author_name),
+                        )}`}
+                      >
+                        {getMemberName(partnerAnswer.author_id, partnerAnswer.author_name)}
+                      </span>
+                      <span className="text-[11px] text-stone-400">
+                        {formatShortDate(partnerAnswer.answered_at)}
+                      </span>
+                    </div>
+                    <p className="mt-2.5 whitespace-pre-wrap text-sm leading-relaxed text-stone-700 dark:text-stone-200">
+                      {partnerAnswer.answer_text}
+                    </p>
+                  </div>
+                ) : (
+                  <div className="flex items-center justify-center rounded-2xl border border-dashed border-lavender-200/80 bg-lavender-50/40 p-4 text-center text-xs text-stone-500 dark:border-white/10 dark:bg-white/5 dark:text-stone-400">
+                    {partnerDisplayName} henüz bu soruyu yanıtlamadı 💌
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="mt-5 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setTab('answers')}
+                className="btn-ghost text-xs font-semibold text-blush-500 dark:text-blush-300"
+              >
+                <span>Tüm Cevap Arşivimizi Gör ({groupedArchive.length})</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Tab: Dedicated Answers Archive */}
+      {tab === 'answers' && (
+        <div className="space-y-4">
+          <div className="glass-card space-y-3 p-4 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="font-display text-2xl font-semibold text-stone-900 dark:text-white">
+                  Cevap Arşivimiz
+                </h2>
+                <p className="text-xs text-stone-500 dark:text-stone-400">
+                  {groupedArchive.length} soru · {answers.length} cevap birikti
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setTab('questions')}
+                className="btn-primary text-xs"
+              >
+                <MessageCircleHeart className="h-3.5 w-3.5" />
+                Günün Sorusunu Yanıtla
+              </button>
+            </div>
+
+            <div className="no-scrollbar flex flex-nowrap gap-2 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible">
+              {(
+                [
+                  { id: 'all', label: 'Tümü' },
+                  { id: 'both', label: 'İkimiz de Yanıtladık 💕' },
+                  { id: 'taha', label: 'Taha' },
+                  { id: 'asude', label: 'Asude' },
+                ] as const
+              ).map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setArchiveFilter(f.id)}
+                  className={`shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                    archiveFilter === f.id
+                      ? 'bg-gradient-to-r from-blush-400 to-lavender-400 text-white shadow-sm'
+                      : 'bg-white/70 text-stone-600 hover:bg-white dark:bg-white/5 dark:text-stone-300'
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+
+            {groupedArchive.length > 0 && (
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
+                <input
+                  type="text"
+                  value={archiveSearch}
+                  onChange={(e) => setArchiveSearch(e.target.value)}
+                  placeholder="Soru veya cevaplarda ara..."
+                  className="glass-input py-2.5 pl-10 text-xs sm:text-sm"
+                />
               </div>
             )}
           </div>
 
-          {answers.length > 0 && (
-            <div className="glass-card p-6">
-              <h3 className="mb-3 font-display text-2xl font-semibold text-stone-900 dark:text-white">
-                Cevapladığımız Tüm Sorular ({answers.length})
-              </h3>
-              <div className="space-y-2.5">
-                {answers.map((a) => (
-                  <div key={a.id} className="flex items-start justify-between gap-3 rounded-2xl bg-white/60 p-4 dark:bg-night-900/50">
-                    <div>
-                      <p className="text-xs font-semibold text-lavender-500 dark:text-lavender-300">{a.question_text}</p>
-                      <p className="mt-1 text-sm text-stone-700 dark:text-stone-200">{a.answer_text}</p>
-                      <p className="mt-1 text-[11px] text-stone-400">— {a.author_name}</p>
+          {filteredArchive.length > 0 ? (
+            <div className="space-y-3">
+              {filteredArchive.map((group) => {
+                const iAnswered = group.items.some((a) => a.author_id === user?.id);
+                return (
+                  <div key={group.questionId} className="glass-card p-4 sm:p-6">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="pill-badge bg-stone-100 text-stone-600 dark:bg-white/10 dark:text-stone-300">
+                          {group.dailyDate ? formatShortDate(group.dailyDate) : 'Özel Soru'}
+                        </span>
+                        {group.distinctAuthors.size >= 2 && (
+                          <span className="pill-badge bg-blush-100 text-blush-500 dark:bg-blush-500/20 dark:text-blush-200">
+                            İkimiz de yanıtladık 💕
+                          </span>
+                        )}
+                      </div>
+                      {!iAnswered && (
+                        <button
+                          type="button"
+                          onClick={() => handleJumpToQuestion(group.questionId)}
+                          className="btn-secondary px-3 py-1 text-xs"
+                        >
+                          Sen de yanıtla
+                        </button>
+                      )}
                     </div>
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        await dataService.deleteAnswer(a.id);
-                        setAnswers((prev) => prev.filter((x) => x.id !== a.id));
-                      }}
-                      className="rounded-lg p-1 text-stone-400 hover:text-rose-500"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
+
+                    <h3 className="mt-2.5 font-display text-xl font-semibold leading-snug text-stone-900 dark:text-white sm:text-2xl">
+                      {group.questionText}
+                    </h3>
+
+                    <div className="mt-3.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                      {group.items.map((a) => {
+                        const displayName = getMemberName(a.author_id, a.author_name);
+                        return (
+                          <div
+                            key={a.id}
+                            className="rounded-2xl bg-white/70 p-3.5 ring-1 ring-stone-200/50 dark:bg-night-900/50 dark:ring-white/10"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className={`pill-badge ${getPartnerBadgeClass(displayName)}`}>
+                                {displayName}
+                              </span>
+                              <div className="flex items-center gap-1 text-[11px] text-stone-400">
+                                <span>{formatShortDate(a.answered_at)}</span>
+                                {a.author_id === user?.id && (
+                                  <button
+                                    type="button"
+                                    onClick={async () => {
+                                      await dataService.deleteAnswer(a.id);
+                                      setAnswers((prev) => prev.filter((x) => x.id !== a.id));
+                                      bumpDataVersion();
+                                    }}
+                                    className="rounded-lg p-1 text-stone-400 hover:bg-rose-50 hover:text-rose-500 dark:hover:bg-rose-500/15"
+                                    title="Sil"
+                                    aria-label="Cevabı sil"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                            <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-stone-700 dark:text-stone-200">
+                              {a.answer_text}
+                            </p>
+                          </div>
+                        );
+                      })}
+                    </div>
                   </div>
-                ))}
-              </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="glass-card p-10 text-center">
+              <BookHeart className="mx-auto h-9 w-9 text-blush-300" />
+              <p className="mt-3 text-sm text-stone-500 dark:text-stone-400">
+                {groupedArchive.length === 0
+                  ? 'Henüz kaydedilmiş bir cevap yok. Günün romantik sorusunu yanıtlayarak arşivinizi başlatabilirsiniz.'
+                  : 'Bu filtreyle eşleşen bir soru veya cevap bulunamadı.'}
+              </p>
+              {groupedArchive.length === 0 && (
+                <button
+                  type="button"
+                  onClick={() => setTab('questions')}
+                  className="btn-primary mt-4 text-xs"
+                >
+                  Günün Sorusunu Yanıtla
+                </button>
+              )}
             </div>
           )}
         </div>

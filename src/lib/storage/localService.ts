@@ -862,6 +862,7 @@ export class LocalDataService implements DataService {
   }
 
   async saveAnswer(input: {
+    id?: string;
     couple_id: string;
     question_id: string;
     question_text: string;
@@ -870,6 +871,20 @@ export class LocalDataService implements DataService {
     const store = await readStore();
     const active = getActiveMember(store);
     if (!active) throw new Error('Aktif kullanıcı bulunamadı.');
+    if (input.id) {
+      const idx = store.question_answers.findIndex(
+        (a) => a.id === input.id && a.author_id === active.user_id,
+      );
+      if (idx !== -1) {
+        store.question_answers[idx] = {
+          ...store.question_answers[idx],
+          answer_text: input.answer_text,
+          answered_at: new Date().toISOString(),
+        };
+        await writeStore(store);
+        return store.question_answers[idx];
+      }
+    }
     const created: QuestionAnswer = {
       id: uid(),
       couple_id: input.couple_id,

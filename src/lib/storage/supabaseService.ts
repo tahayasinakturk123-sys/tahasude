@@ -640,6 +640,7 @@ export class SupabaseDataService implements DataService {
   }
 
   async saveAnswer(input: {
+    id?: string;
     couple_id: string;
     question_id: string;
     question_text: string;
@@ -647,10 +648,27 @@ export class SupabaseDataService implements DataService {
   }): Promise<QuestionAnswer> {
     const session = await this.getSession();
     if (!session.user) throw new Error('Oturum bulunamadı.');
+    if (input.id) {
+      const { data, error } = await mustClient()
+        .from('question_answers')
+        .update({
+          answer_text: input.answer_text,
+          answered_at: new Date().toISOString(),
+        })
+        .eq('id', input.id)
+        .eq('author_id', session.user.id)
+        .select('*')
+        .single();
+      if (error) throw error;
+      return data as QuestionAnswer;
+    }
     const { data, error } = await mustClient()
       .from('question_answers')
       .insert({
-        ...input,
+        couple_id: input.couple_id,
+        question_id: input.question_id,
+        question_text: input.question_text,
+        answer_text: input.answer_text,
         author_id: session.user.id,
         author_name: session.user.display_name,
       })

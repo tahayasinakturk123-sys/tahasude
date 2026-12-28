@@ -171,7 +171,7 @@ export interface DataService {
   deleteSpontaneous(id: string): Promise<void>;
 
   listAnswers(coupleId: string): Promise<QuestionAnswer[]>;
-  saveAnswer(input: { couple_id: string; question_id: string; question_text: string; answer_text: string }): Promise<QuestionAnswer>;
+  saveAnswer(input: { id?: string; couple_id: string; question_id: string; question_text: string; answer_text: string }): Promise<QuestionAnswer>;
   deleteAnswer(id: string): Promise<void>;
 
   listCountdowns(coupleId: string): Promise<CountdownItem[]>;
