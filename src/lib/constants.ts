@@ -170,3 +170,14 @@ export const NUDGE_OPTIONS = [
   { kind: 'kiss', emoji: '😘', label: 'Öpücük', pastText: 'sana öpücük gönderdi' },
   { kind: 'hug', emoji: '🤍', label: 'Sarılma', pastText: 'sana sıkıca sarıldı' },
 ] as const;
+
+export const QUIZ_QUESTION_SUGGESTIONS = [
+  'En sevdiğim kahve hangisi?',
+  'Birlikte en çok güldüğümüz an hangisiydi?',
+  'Tatil için ilk tercihim neresi olur?',
+  'Stresli olduğumda beni en çok ne rahatlatır?',
+  'En sevdiğim mevsim hangisi?',
+  'Sinema gecesinde ilk hangi atıştırmalığı isterim?',
+  'Sabahları uyanır uyanmaz ilk ne yaparım?',
+  'Beni en çok hangi sürpriz mutlu eder?',
+] as const;

@@ -6,6 +6,9 @@ import type {
   CountdownItem,
   Couple,
   CoupleMember,
+  CoupleQuiz,
+  CoupleQuizAttempt,
+  CoupleQuizQuestion,
   DailyMemory,
   FutureLetter,
   LoveNudge,
@@ -968,10 +971,91 @@ export class SupabaseDataService implements DataService {
     invalidateCache('nudges:');
   }
 
+  async listQuizzes(coupleId: string): Promise<CoupleQuiz[]> {
+    return cachedRead(`quizzes:${coupleId}`, async () => {
+      const { data, error } = await mustClient()
+        .from('couple_quizzes')
+        .select('*')
+        .eq('couple_id', coupleId)
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      return (data as CoupleQuiz[]) || [];
+    });
+  }
+
+  async createQuiz(input: {
+    couple_id: string;
+    title: string;
+    questions: CoupleQuizQuestion[];
+  }): Promise<CoupleQuiz> {
+    const session = await this.getSession();
+    if (!session.user) throw new Error('Oturum bulunamadı.');
+    const { data, error } = await mustClient()
+      .from('couple_quizzes')
+      .insert({
+        couple_id: input.couple_id,
+        author_id: session.user.id,
+        author_name: session.user.display_name,
+        title: input.title.trim(),
+        questions: input.questions,
+      })
+      .select('*')
+      .single();
+    if (error) throw error;
+    invalidateCache('quizzes:');
+    return data as CoupleQuiz;
+  }
+
+  async deleteQuiz(id: string): Promise<void> {
+    const { error } = await mustClient().from('couple_quizzes').delete().eq('id', id);
+    if (error) throw error;
+    invalidateCache('quizzes:');
+    invalidateCache('quiz_attempts:');
+  }
+
+  async listQuizAttempts(coupleId: string): Promise<CoupleQuizAttempt[]> {
+    return cachedRead(`quiz_attempts:${coupleId}`, async () => {
+      const { data, error } = await mustClient()
+        .from('couple_quiz_attempts')
+        .select('*')
+        .eq('couple_id', coupleId)
+        .order('completed_at', { ascending: false });
+      if (error) throw error;
+      return (data as CoupleQuizAttempt[]) || [];
+    });
+  }
+
+  async saveQuizAttempt(input: {
+    couple_id: string;
+    quiz_id: string;
+    selected_answers: number[];
+    score: number;
+    total: number;
+  }): Promise<CoupleQuizAttempt> {
+    const session = await this.getSession();
+    if (!session.user) throw new Error('Oturum bulunamadı.');
+    const { data, error } = await mustClient()
+      .from('couple_quiz_attempts')
+      .insert({
+        couple_id: input.couple_id,
+        quiz_id: input.quiz_id,
+        player_id: session.user.id,
+        player_name: session.user.display_name,
+        selected_answers: input.selected_answers,
+        score: input.score,
+        total: input.total,
+      })
+      .select('*')
+      .single();
+    if (error) throw error;
+    invalidateCache('quiz_attempts:');
+    return data as CoupleQuizAttempt;
+  }
+
   async exportAllData(coupleId: string): Promise<BackupPayload> {
     const session = await this.getSession();
     if (!session.couple) throw new Error('Ortak alan bulunamadı.');
-    const [years, memories, activities, photos, goals, spontaneous, answers, countdowns, songs, letters, nudges] =
+    const [years, memories, activities, photos, goals, spontaneous, answers, countdowns, songs, letters, nudges, quizzes, quizAttempts] =
       await Promise.all([
         this.listYears(coupleId),
         this.listMemoriesForCouple(coupleId),
@@ -984,6 +1068,8 @@ export class SupabaseDataService implements DataService {
         this.listSongs(coupleId),
         this.listFutureLetters(coupleId),
         this.listNudges(coupleId, 200),
+        this.listQuizzes(coupleId),
+        this.listQuizAttempts(coupleId),
       ]);
 
     return {
@@ -1003,6 +1089,8 @@ export class SupabaseDataService implements DataService {
       songs,
       future_letters: letters.map(({ is_unlocked: _u, ...rest }) => rest),
       love_nudges: nudges,
+      couple_quizzes: quizzes,
+      couple_quiz_attempts: quizAttempts,
     };
   }
 

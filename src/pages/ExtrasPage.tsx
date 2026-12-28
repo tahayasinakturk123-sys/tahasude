@@ -15,6 +15,7 @@ import {
   RefreshCw,
   Search,
   Trash2,
+  Trophy,
 } from 'lucide-react';
 import { useUniverse } from '../context/UniverseContext';
 import { dataService } from '../lib/storage';
@@ -23,9 +24,10 @@ import { addDaysIso, computeCountdown, daysUntilDate, formatShortDate, getTodayI
 import { triggerFloatingHearts, triggerSparkleBurst } from '../lib/confetti';
 import { sendPartnerPush } from '../lib/pushNotifications';
 import { MediaEmbedPlayer } from '../components/MediaEmbedPlayer';
+import { CoupleQuizTab } from '../components/CoupleQuizTab';
 import type { CountdownItem, FutureLetter, QuestionAnswer, SongItem } from '../types';
 
-type ExtraTab = 'questions' | 'answers' | 'countdowns' | 'songs' | 'letters';
+type ExtraTab = 'questions' | 'answers' | 'quiz' | 'countdowns' | 'songs' | 'letters';
 type ArchiveFilter = 'all' | 'both' | 'taha' | 'asude';
 
 function getDailyQuestionForDate(isoDate: string): { questionId: string; questionText: string; index: number } {
@@ -54,7 +56,7 @@ export const ExtrasPage: React.FC = () => {
 
   const [tab, setTab] = useState<ExtraTab>(() => {
     const saved = sessionStorage.getItem('olu_extras_tab') as ExtraTab | null;
-    if (saved && ['questions', 'answers', 'countdowns', 'songs', 'letters'].includes(saved)) {
+    if (saved && ['questions', 'answers', 'quiz', 'countdowns', 'songs', 'letters'].includes(saved)) {
       sessionStorage.removeItem('olu_extras_tab');
       return saved;
     }
@@ -324,6 +326,7 @@ export const ExtrasPage: React.FC = () => {
   const tabs: Array<{ id: ExtraTab; label: string; icon: React.FC<{ className?: string }> }> = [
     { id: 'questions', label: 'Günün Sorusu', icon: MessageCircleHeart },
     { id: 'answers', label: 'Cevap Arşivimiz', icon: BookHeart },
+    { id: 'quiz', label: 'Çift Oyunu', icon: Trophy },
     { id: 'countdowns', label: 'Geri Sayım', icon: Clock },
     { id: 'songs', label: 'Bizim Şarkılarımız', icon: Music },
     { id: 'letters', label: 'Zaman Kapsülüne Mektup', icon: Lock },
@@ -731,6 +734,13 @@ export const ExtrasPage: React.FC = () => {
               )}
             </div>
           )}
+        </div>
+      )}
+
+      {/* Tab: Couple Quiz Mini Game */}
+      {tab === 'quiz' && (
+        <div key="tab-quiz" className="animate-tab-enter">
+          <CoupleQuizTab />
         </div>
       )}
 

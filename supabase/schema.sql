@@ -502,6 +502,67 @@ CREATE POLICY "push_subscriptions_delete_own" ON public.push_subscriptions
   USING (public.is_couple_member(couple_id) AND user_id = (SELECT auth.uid()));
 
 -- ----------------------------------------------------------------------------
+-- 12D. COUPLE QUIZ ("Beni Ne Kadar Tanıyorsun?" mini game)
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.couple_quizzes (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  couple_id UUID NOT NULL REFERENCES public.couples(id) ON DELETE CASCADE,
+  author_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  author_name TEXT NOT NULL DEFAULT '',
+  title TEXT NOT NULL,
+  questions JSONB NOT NULL DEFAULT '[]'::jsonb,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_couple_quizzes_couple
+  ON public.couple_quizzes (couple_id, created_at DESC);
+
+ALTER TABLE public.couple_quizzes ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "couple_quizzes_select_member" ON public.couple_quizzes
+  FOR SELECT TO authenticated
+  USING (public.is_couple_member(couple_id));
+
+CREATE POLICY "couple_quizzes_insert_own" ON public.couple_quizzes
+  FOR INSERT TO authenticated
+  WITH CHECK (public.is_couple_member(couple_id) AND author_id = (SELECT auth.uid()));
+
+CREATE POLICY "couple_quizzes_delete_own" ON public.couple_quizzes
+  FOR DELETE TO authenticated
+  USING (public.is_couple_member(couple_id) AND author_id = (SELECT auth.uid()));
+
+CREATE TABLE IF NOT EXISTS public.couple_quiz_attempts (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  couple_id UUID NOT NULL REFERENCES public.couples(id) ON DELETE CASCADE,
+  quiz_id UUID NOT NULL REFERENCES public.couple_quizzes(id) ON DELETE CASCADE,
+  player_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  player_name TEXT NOT NULL DEFAULT '',
+  selected_answers JSONB NOT NULL DEFAULT '[]'::jsonb,
+  score INT NOT NULL DEFAULT 0,
+  total INT NOT NULL DEFAULT 0,
+  completed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_couple_quiz_attempts_couple
+  ON public.couple_quiz_attempts (couple_id, completed_at DESC);
+CREATE INDEX IF NOT EXISTS idx_couple_quiz_attempts_quiz
+  ON public.couple_quiz_attempts (quiz_id);
+
+ALTER TABLE public.couple_quiz_attempts ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "couple_quiz_attempts_select_member" ON public.couple_quiz_attempts
+  FOR SELECT TO authenticated
+  USING (public.is_couple_member(couple_id));
+
+CREATE POLICY "couple_quiz_attempts_insert_own" ON public.couple_quiz_attempts
+  FOR INSERT TO authenticated
+  WITH CHECK (public.is_couple_member(couple_id) AND player_id = (SELECT auth.uid()));
+
+CREATE POLICY "couple_quiz_attempts_delete_own" ON public.couple_quiz_attempts
+  FOR DELETE TO authenticated
+  USING (public.is_couple_member(couple_id) AND player_id = (SELECT auth.uid()));
+
+-- ----------------------------------------------------------------------------
 -- 13. ROW LEVEL SECURITY POLICIES
 -- ----------------------------------------------------------------------------
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;

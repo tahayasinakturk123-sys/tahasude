@@ -16,6 +16,7 @@ import {
   RefreshCw,
   Sparkles,
   Target,
+  Trophy,
   MessageCircleHeart,
 } from 'lucide-react';
 import { useUniverse } from '../context/UniverseContext';
@@ -487,11 +488,12 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* Extra Features Quick Strip (single horizontal rail on mobile) */}
-      <section className="no-scrollbar flex gap-2.5 overflow-x-auto pb-1 sm:grid sm:grid-cols-5 sm:gap-3 sm:overflow-visible">
+      <section className="no-scrollbar flex gap-2.5 overflow-x-auto pb-1 sm:grid sm:grid-cols-3 sm:gap-3 sm:overflow-visible lg:grid-cols-6">
         {[
           { label: 'Günün Sorusu', tab: 'questions', icon: MessageCircleHeart, color: 'text-blush-500' },
           { label: 'Cevap Arşivimiz', tab: 'answers', icon: BookHeart, color: 'text-rose-500' },
-          { label: 'Geri Sayım', tab: 'countdowns', icon: Clock, color: 'text-amber-500' },
+          { label: 'Çift Oyunu', tab: 'quiz', icon: Trophy, color: 'text-amber-500' },
+          { label: 'Geri Sayım', tab: 'countdowns', icon: Clock, color: 'text-orange-500' },
           { label: 'Şarkılarımız', tab: 'songs', icon: Music, color: 'text-lavender-500' },
           { label: 'Geleceğe Mektup', tab: 'letters', icon: Lock, color: 'text-indigo-500' },
         ].map((item) => {

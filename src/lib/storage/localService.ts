@@ -6,6 +6,9 @@ import type {
   CountdownItem,
   Couple,
   CoupleMember,
+  CoupleQuiz,
+  CoupleQuizAttempt,
+  CoupleQuizQuestion,
   DailyMemory,
   FutureLetter,
   LoveNudge,
@@ -54,6 +57,8 @@ interface LocalStore {
   songs: SongItem[];
   future_letters: Array<Omit<FutureLetter, 'is_unlocked'> & { content: string }>;
   love_nudges?: LoveNudge[];
+  couple_quizzes?: CoupleQuiz[];
+  couple_quiz_attempts?: CoupleQuizAttempt[];
 }
 
 const EMPTY_STORE: LocalStore = {
@@ -73,6 +78,8 @@ const EMPTY_STORE: LocalStore = {
   songs: [],
   future_letters: [],
   love_nudges: [],
+  couple_quizzes: [],
+  couple_quiz_attempts: [],
 };
 
 function uid(): string {
@@ -1065,6 +1072,77 @@ export class LocalDataService implements DataService {
     await writeStore(store);
   }
 
+  async listQuizzes(coupleId: string): Promise<CoupleQuiz[]> {
+    const store = await readStore();
+    return (store.couple_quizzes || [])
+      .filter((q) => q.couple_id === coupleId)
+      .sort((a, b) => b.created_at.localeCompare(a.created_at));
+  }
+
+  async createQuiz(input: {
+    couple_id: string;
+    title: string;
+    questions: CoupleQuizQuestion[];
+  }): Promise<CoupleQuiz> {
+    const store = await readStore();
+    const active = getActiveMember(store);
+    if (!active) throw new Error('Aktif kullanıcı bulunamadı.');
+    const created: CoupleQuiz = {
+      id: uid(),
+      couple_id: input.couple_id,
+      author_id: active.user_id,
+      author_name: active.display_name,
+      title: input.title.trim(),
+      questions: input.questions,
+      created_at: new Date().toISOString(),
+    };
+    if (!store.couple_quizzes) store.couple_quizzes = [];
+    store.couple_quizzes.push(created);
+    await writeStore(store);
+    return created;
+  }
+
+  async deleteQuiz(id: string): Promise<void> {
+    const store = await readStore();
+    store.couple_quizzes = (store.couple_quizzes || []).filter((q) => q.id !== id);
+    store.couple_quiz_attempts = (store.couple_quiz_attempts || []).filter((a) => a.quiz_id !== id);
+    await writeStore(store);
+  }
+
+  async listQuizAttempts(coupleId: string): Promise<CoupleQuizAttempt[]> {
+    const store = await readStore();
+    return (store.couple_quiz_attempts || [])
+      .filter((a) => a.couple_id === coupleId)
+      .sort((a, b) => b.completed_at.localeCompare(a.completed_at));
+  }
+
+  async saveQuizAttempt(input: {
+    couple_id: string;
+    quiz_id: string;
+    selected_answers: number[];
+    score: number;
+    total: number;
+  }): Promise<CoupleQuizAttempt> {
+    const store = await readStore();
+    const active = getActiveMember(store);
+    if (!active) throw new Error('Aktif kullanıcı bulunamadı.');
+    const created: CoupleQuizAttempt = {
+      id: uid(),
+      couple_id: input.couple_id,
+      quiz_id: input.quiz_id,
+      player_id: active.user_id,
+      player_name: active.display_name,
+      selected_answers: input.selected_answers,
+      score: input.score,
+      total: input.total,
+      completed_at: new Date().toISOString(),
+    };
+    if (!store.couple_quiz_attempts) store.couple_quiz_attempts = [];
+    store.couple_quiz_attempts.push(created);
+    await writeStore(store);
+    return created;
+  }
+
   async exportAllData(coupleId: string): Promise<BackupPayload> {
     const store = await readStore();
     if (!store.couple || store.couple.id !== coupleId) {
@@ -1088,6 +1166,8 @@ export class LocalDataService implements DataService {
       songs: store.songs,
       future_letters: store.future_letters,
       love_nudges: store.love_nudges || [],
+      couple_quizzes: store.couple_quizzes || [],
+      couple_quiz_attempts: store.couple_quiz_attempts || [],
     };
   }
 
@@ -1115,6 +1195,8 @@ export class LocalDataService implements DataService {
         content: l.content || '',
       })),
       love_nudges: payload.love_nudges || [],
+      couple_quizzes: payload.couple_quizzes || [],
+      couple_quiz_attempts: payload.couple_quiz_attempts || [],
     };
     await writeStore(store);
   }

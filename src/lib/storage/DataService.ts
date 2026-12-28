@@ -3,6 +3,9 @@ import type {
   BackupPayload,
   CountdownItem,
   Couple,
+  CoupleQuiz,
+  CoupleQuizAttempt,
+  CoupleQuizQuestion,
   DailyMemory,
   FutureLetter,
   GoalCategory,
@@ -189,6 +192,12 @@ export interface DataService {
   listNudges(coupleId: string, limit?: number): Promise<LoveNudge[]>;
   sendNudge(input: SendNudgeInput): Promise<LoveNudge>;
   deleteNudge(id: string): Promise<void>;
+
+  listQuizzes(coupleId: string): Promise<CoupleQuiz[]>;
+  createQuiz(input: { couple_id: string; title: string; questions: CoupleQuizQuestion[] }): Promise<CoupleQuiz>;
+  deleteQuiz(id: string): Promise<void>;
+  listQuizAttempts(coupleId: string): Promise<CoupleQuizAttempt[]>;
+  saveQuizAttempt(input: { couple_id: string; quiz_id: string; selected_answers: number[]; score: number; total: number }): Promise<CoupleQuizAttempt>;
 
   exportAllData(coupleId: string): Promise<BackupPayload>;
   importAllData(payload: BackupPayload): Promise<void>;

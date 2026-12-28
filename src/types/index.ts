@@ -42,6 +42,34 @@ export interface LoveNudge {
   created_at: string;
 }
 
+export interface CoupleQuizQuestion {
+  prompt: string;
+  options: string[];
+  correctIndex: number;
+}
+
+export interface CoupleQuiz {
+  id: string;
+  couple_id: string;
+  author_id: string;
+  author_name: string;
+  title: string;
+  questions: CoupleQuizQuestion[];
+  created_at: string;
+}
+
+export interface CoupleQuizAttempt {
+  id: string;
+  couple_id: string;
+  quiz_id: string;
+  player_id: string;
+  player_name: string;
+  selected_answers: number[];
+  score: number;
+  total: number;
+  completed_at: string;
+}
+
 export interface UserProfile {
   id: string;
   email?: string;
@@ -276,6 +304,8 @@ export interface BackupPayload {
   songs: SongItem[];
   future_letters: Array<Omit<FutureLetter, 'is_unlocked'> & { content: string | null }>;
   love_nudges?: LoveNudge[];
+  couple_quizzes?: CoupleQuiz[];
+  couple_quiz_attempts?: CoupleQuizAttempt[];
 }
 
 export interface ToastMessage {
