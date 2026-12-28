@@ -3,7 +3,6 @@ import {
   Archive,
   ArrowRight,
   BarChart3,
-  BookHeart,
   BookOpen,
   CalendarDays,
   Clapperboard,
@@ -14,6 +13,7 @@ import {
   Lock,
   Music,
   RefreshCw,
+  Scale,
   Sparkles,
   Target,
   Trophy,
@@ -488,12 +488,11 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* Extra Features Quick Strip (single horizontal rail on mobile) */}
-      <section className="no-scrollbar flex gap-2.5 overflow-x-auto pb-1 sm:grid sm:grid-cols-3 sm:gap-3 sm:overflow-visible lg:grid-cols-6">
+      <section className="no-scrollbar flex gap-2.5 overflow-x-auto pb-1 sm:grid sm:grid-cols-3 sm:gap-3 sm:overflow-visible lg:grid-cols-5">
         {[
           { label: 'Günün Sorusu', tab: 'questions', icon: MessageCircleHeart, color: 'text-blush-500' },
-          { label: 'Cevap Arşivimiz', tab: 'answers', icon: BookHeart, color: 'text-rose-500' },
+          { label: 'Çelişkili Sorular', tab: 'dilemmas', icon: Scale, color: 'text-rose-500' },
           { label: 'Çift Oyunu', tab: 'quiz', icon: Trophy, color: 'text-amber-500' },
-          { label: 'Geri Sayım', tab: 'countdowns', icon: Clock, color: 'text-orange-500' },
           { label: 'Şarkılarımız', tab: 'songs', icon: Music, color: 'text-lavender-500' },
           { label: 'Geleceğe Mektup', tab: 'letters', icon: Lock, color: 'text-indigo-500' },
         ].map((item) => {

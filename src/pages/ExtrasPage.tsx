@@ -1,54 +1,60 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  ArrowRight,
-  BookHeart,
   ChevronLeft,
   ChevronRight,
-  Clock,
+  Dices,
   Edit3,
   ExternalLink,
   Lock,
   MailOpen,
   MessageCircleHeart,
   Music,
-  Plus,
-  RefreshCw,
-  Search,
+  Scale,
   Trash2,
   Trophy,
 } from 'lucide-react';
 import { useUniverse } from '../context/UniverseContext';
 import { dataService } from '../lib/storage';
-import { COUNTDOWN_CATEGORIES, SPECIAL_QUESTIONS_POOL } from '../lib/constants';
-import { addDaysIso, computeCountdown, daysUntilDate, formatShortDate, getTodayIso, parseIsoDate } from '../lib/dateUtils';
+import {
+  QUESTION_CATEGORIES,
+  RICH_DAILY_QUESTIONS,
+  type QuestionCategory,
+} from '../lib/gameQuestions';
+import { addDaysIso, daysUntilDate, formatShortDate, getTodayIso, parseIsoDate } from '../lib/dateUtils';
 import { triggerFloatingHearts, triggerSparkleBurst } from '../lib/confetti';
 import { sendPartnerPush } from '../lib/pushNotifications';
 import { MediaEmbedPlayer } from '../components/MediaEmbedPlayer';
 import { CoupleQuizTab } from '../components/CoupleQuizTab';
-import type { CountdownItem, FutureLetter, QuestionAnswer, SongItem } from '../types';
+import { DilemmasTab } from '../components/DilemmasTab';
+import type { FutureLetter, QuestionAnswer, SongItem } from '../types';
 
-type ExtraTab = 'questions' | 'answers' | 'quiz' | 'countdowns' | 'songs' | 'letters';
-type ArchiveFilter = 'all' | 'both' | 'taha' | 'asude';
+type ExtraTab = 'questions' | 'dilemmas' | 'quiz' | 'songs' | 'letters';
 
-function getDailyQuestionForDate(isoDate: string): { questionId: string; questionText: string; index: number } {
+function getDailyQuestionForDate(isoDate: string): {
+  questionId: string;
+  questionText: string;
+  categoryLabel: string;
+  index: number;
+} {
   const epoch = parseIsoDate('2026-01-20').getTime();
   const target = parseIsoDate(isoDate).getTime();
   const diffDays = Math.round((target - epoch) / 86_400_000);
-  const len = SPECIAL_QUESTIONS_POOL.length;
+  const len = RICH_DAILY_QUESTIONS.length;
   const idx = ((diffDays % len) + len) % len;
+  const item = RICH_DAILY_QUESTIONS[idx];
+  const cat = QUESTION_CATEGORIES.find((c) => c.id === item.category)?.label || 'Soru';
   return {
     questionId: `daily-${isoDate}`,
-    questionText: SPECIAL_QUESTIONS_POOL[idx],
+    questionText: item.text,
+    categoryLabel: cat,
     index: idx,
   };
 }
 
 function getPartnerBadgeClass(name: string): string {
-  const lower = name.trim().toLocaleLowerCase('tr-TR');
-  if (lower === 'asude') {
-    return 'bg-blush-100 text-blush-500 dark:bg-blush-500/20 dark:text-blush-200';
-  }
-  return 'bg-lavender-100 text-lavender-500 dark:bg-lavender-500/20 dark:text-lavender-200';
+  return name.trim().toLocaleLowerCase('tr-TR') === 'asude'
+    ? 'bg-blush-100 text-blush-500 dark:bg-blush-500/20 dark:text-blush-200'
+    : 'bg-lavender-100 text-lavender-500 dark:bg-lavender-500/20 dark:text-lavender-200';
 }
 
 export const ExtrasPage: React.FC = () => {
@@ -56,7 +62,7 @@ export const ExtrasPage: React.FC = () => {
 
   const [tab, setTab] = useState<ExtraTab>(() => {
     const saved = sessionStorage.getItem('olu_extras_tab') as ExtraTab | null;
-    if (saved && ['questions', 'answers', 'quiz', 'countdowns', 'songs', 'letters'].includes(saved)) {
+    if (saved && ['questions', 'dilemmas', 'quiz', 'songs', 'letters'].includes(saved)) {
       sessionStorage.removeItem('olu_extras_tab');
       return saved;
     }
@@ -66,23 +72,12 @@ export const ExtrasPage: React.FC = () => {
   // Questions state
   const todayIso = getTodayIso();
   const [selectedQuestionDate, setSelectedQuestionDate] = useState<string>(todayIso);
+  const [questionCategory, setQuestionCategory] = useState<QuestionCategory>('all');
   const [customQuestionIdx, setCustomQuestionIdx] = useState<number | null>(null);
   const [answers, setAnswers] = useState<QuestionAnswer[]>([]);
   const [answerDraft, setAnswerDraft] = useState('');
   const [editingAnswerId, setEditingAnswerId] = useState<string | null>(null);
   const [savingAnswer, setSavingAnswer] = useState(false);
-
-  // Answer archive filters
-  const [archiveFilter, setArchiveFilter] = useState<ArchiveFilter>('all');
-  const [archiveSearch, setArchiveSearch] = useState('');
-
-  // Countdowns state
-  const [countdowns, setCountdowns] = useState<CountdownItem[]>([]);
-  const [, setTick] = useState(0);
-  const [cdTitle, setCdTitle] = useState('');
-  const [cdDate, setCdDate] = useState('');
-  const [cdCategory, setCdCategory] = useState<CountdownItem['category']>('anniversary');
-  const [cdNotes, setCdNotes] = useState('');
 
   // Songs state
   const [songs, setSongs] = useState<SongItem[]>([]);
@@ -103,15 +98,13 @@ export const ExtrasPage: React.FC = () => {
     if (!couple) return;
     let cancelled = false;
     (async () => {
-      const [ans, cds, sgs, lts] = await Promise.all([
+      const [ans, sgs, lts] = await Promise.all([
         dataService.listAnswers(couple.id),
-        dataService.listCountdowns(couple.id),
         dataService.listSongs(couple.id),
         dataService.listFutureLetters(couple.id),
       ]);
       if (cancelled) return;
       setAnswers(ans);
-      setCountdowns(cds);
       setSongs(sgs);
       setLetters(lts);
     })();
@@ -121,23 +114,25 @@ export const ExtrasPage: React.FC = () => {
   }, [couple, dataVersion]);
 
   useEffect(() => {
-    if (tab !== 'countdowns' || !countdowns.length) return;
-    const timer = window.setInterval(() => setTick((t) => t + 1), 1000);
-    return () => clearInterval(timer);
-  }, [tab, countdowns.length]);
-
-  useEffect(() => {
     const partner = members.find((m) => m.user_id !== user?.id);
     if (partner && !letterRecipient) setLetterRecipient(partner.display_name);
   }, [members, user?.id, letterRecipient]);
 
   const activeDaily = getDailyQuestionForDate(selectedQuestionDate);
+  const currentIdx = customQuestionIdx !== null ? customQuestionIdx : activeDaily.index;
   const currentQId = customQuestionIdx !== null ? `q-${customQuestionIdx}` : activeDaily.questionId;
-  const currentQuestion =
-    customQuestionIdx !== null ? SPECIAL_QUESTIONS_POOL[customQuestionIdx] : activeDaily.questionText;
+  const currentItem = RICH_DAILY_QUESTIONS[currentIdx] || RICH_DAILY_QUESTIONS[0];
+  const currentQuestion = currentItem.text;
+  const currentCatLabel =
+    QUESTION_CATEGORIES.find((c) => c.id === currentItem.category)?.label || 'Soru';
+
+  const dailyQuestionAnswers = useMemo(
+    () => answers.filter((a) => !a.question_id.startsWith('dilemma-')),
+    [answers],
+  );
   const currentAnswers = useMemo(
-    () => answers.filter((a) => a.question_id === currentQId),
-    [answers, currentQId],
+    () => dailyQuestionAnswers.filter((a) => a.question_id === currentQId),
+    [dailyQuestionAnswers, currentQId],
   );
   const myAnswer = useMemo(
     () => currentAnswers.find((a) => a.author_id === user?.id) || null,
@@ -155,63 +150,17 @@ export const ExtrasPage: React.FC = () => {
     [currentAnswers, user?.id],
   );
 
-  // Group all answers by question_id for the dedicated "Cevap Arşivimiz" view
-  const groupedArchive = useMemo(() => {
-    const map = new Map<
-      string,
-      {
-        questionId: string;
-        questionText: string;
-        dailyDate: string | null;
-        latestAt: string;
-        items: QuestionAnswer[];
-        distinctAuthors: Set<string>;
-      }
-    >();
-
-    for (const a of answers) {
-      const existing = map.get(a.question_id);
-      if (existing) {
-        existing.items.push(a);
-        existing.distinctAuthors.add(a.author_id);
-        if (a.answered_at > existing.latestAt) existing.latestAt = a.answered_at;
-      } else {
-        map.set(a.question_id, {
-          questionId: a.question_id,
-          questionText: a.question_text,
-          dailyDate: a.question_id.startsWith('daily-') ? a.question_id.slice(6) : null,
-          latestAt: a.answered_at,
-          items: [a],
-          distinctAuthors: new Set([a.author_id]),
-        });
-      }
-    }
-
-    return Array.from(map.values()).sort((a, b) => b.latestAt.localeCompare(a.latestAt));
-  }, [answers]);
-
-  const filteredArchive = useMemo(() => {
-    const q = archiveSearch.trim().toLocaleLowerCase('tr-TR');
-    return groupedArchive.filter((group) => {
-      if (archiveFilter === 'both' && group.distinctAuthors.size < 2) return false;
-      if (archiveFilter === 'taha' || archiveFilter === 'asude') {
-        const hasAuthor = group.items.some(
-          (item) => getMemberName(item.author_id, item.author_name).toLocaleLowerCase('tr-TR') === archiveFilter,
-        );
-        if (!hasAuthor) return false;
-      }
-      if (q) {
-        const matchQ = group.questionText.toLocaleLowerCase('tr-TR').includes(q);
-        const matchA = group.items.some(
-          (i) =>
-            i.answer_text.toLocaleLowerCase('tr-TR').includes(q) ||
-            getMemberName(i.author_id, i.author_name).toLocaleLowerCase('tr-TR').includes(q),
-        );
-        if (!matchQ && !matchA) return false;
-      }
-      return true;
-    });
-  }, [groupedArchive, archiveFilter, archiveSearch, getMemberName]);
+  const pickRandomQuestion = (cat: QuestionCategory, excludeIdx: number) => {
+    const candidates = RICH_DAILY_QUESTIONS.map((q, idx) => ({ q, idx })).filter(
+      ({ q }) => cat === 'all' || q.category === cat,
+    );
+    if (!candidates.length) return;
+    const pool = candidates.length > 1 ? candidates.filter((c) => c.idx !== excludeIdx) : candidates;
+    const chosen = pool[Math.floor(Math.random() * pool.length)];
+    setEditingAnswerId(null);
+    setAnswerDraft('');
+    setCustomQuestionIdx(chosen.idx);
+  };
 
   const handleSaveAnswer = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -226,9 +175,7 @@ export const ExtrasPage: React.FC = () => {
         answer_text: answerDraft.trim(),
       });
       setAnswers((prev) =>
-        editingAnswerId
-          ? prev.map((a) => (a.id === saved.id ? saved : a))
-          : [saved, ...prev],
+        editingAnswerId ? prev.map((a) => (a.id === saved.id ? saved : a)) : [saved, ...prev],
       );
       setAnswerDraft('');
       setEditingAnswerId(null);
@@ -240,7 +187,7 @@ export const ExtrasPage: React.FC = () => {
       );
       if (mode === 'supabase' && !editingAnswerId) {
         void sendPartnerPush(couple.id, {
-          title: `${user?.display_name || 'Sevgilin'} günün sorusunu yanıtladı 💌`,
+          title: `${user?.display_name || 'Sevgilin'} bir soruyu yanıtladı 💌`,
           body: `"${currentQuestion.slice(0, 70)}"`,
           tag: 'tahasude-question',
         });
@@ -252,39 +199,11 @@ export const ExtrasPage: React.FC = () => {
     }
   };
 
-  const handleJumpToQuestion = (questionId: string) => {
-    setEditingAnswerId(null);
-    setAnswerDraft('');
-    if (questionId.startsWith('daily-')) {
-      setCustomQuestionIdx(null);
-      setSelectedQuestionDate(questionId.slice(6));
-    } else if (questionId.startsWith('q-')) {
-      const parsed = Number(questionId.slice(2));
-      if (Number.isInteger(parsed) && parsed >= 0 && parsed < SPECIAL_QUESTIONS_POOL.length) {
-        setCustomQuestionIdx(parsed);
-      }
-    }
-    setTab('questions');
-  };
-
-  const handleAddCountdown = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!couple || !cdTitle.trim() || !cdDate) return;
-    const cat = COUNTDOWN_CATEGORIES.find((c) => c.id === cdCategory);
-    const saved = await dataService.saveCountdown({
-      couple_id: couple.id,
-      title: cdTitle.trim(),
-      target_date: cdDate,
-      category: cdCategory,
-      emoji: cat?.emoji || '✨',
-      notes: cdNotes.trim(),
-    });
-    setCountdowns((prev) => [...prev, saved].sort((a, b) => a.target_date.localeCompare(b.target_date)));
-    setCdTitle('');
-    setCdDate('');
-    setCdNotes('');
+  const handleDilemmaSaved = (saved: QuestionAnswer, wasEdit: boolean) => {
+    setAnswers((prev) =>
+      wasEdit ? prev.map((a) => (a.id === saved.id ? saved : a)) : [saved, ...prev],
+    );
     bumpDataVersion();
-    showToast('Geri sayım eklendi!', 'success');
   };
 
   const handleAddSong = async (e: React.FormEvent) => {
@@ -325,9 +244,8 @@ export const ExtrasPage: React.FC = () => {
 
   const tabs: Array<{ id: ExtraTab; label: string; icon: React.FC<{ className?: string }> }> = [
     { id: 'questions', label: 'Günün Sorusu', icon: MessageCircleHeart },
-    { id: 'answers', label: 'Cevap Arşivimiz', icon: BookHeart },
+    { id: 'dilemmas', label: 'Çelişkili Sorular', icon: Scale },
     { id: 'quiz', label: 'Çift Oyunu', icon: Trophy },
-    { id: 'countdowns', label: 'Geri Sayım', icon: Clock },
     { id: 'songs', label: 'Bizim Şarkılarımız', icon: Music },
     { id: 'letters', label: 'Zaman Kapsülüne Mektup', icon: Lock },
   ];
@@ -336,7 +254,7 @@ export const ExtrasPage: React.FC = () => {
     <div className="space-y-6 animate-fade-up">
       <div className="glass-card p-4 sm:p-6">
         <p className="text-[11px] font-semibold uppercase tracking-widest text-blush-500 dark:text-blush-300 sm:text-xs">
-          Eğlenceli &amp; Romantik Ekstralar
+          Eğlenceli Oyunlar &amp; Romantik Sorular
         </p>
         <h1 className="font-display text-3xl font-semibold text-stone-900 dark:text-white sm:text-4xl">
           Sürpriz Köşe
@@ -353,7 +271,7 @@ export const ExtrasPage: React.FC = () => {
                 className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-2xl px-4 py-2.5 text-xs font-semibold transition ${
                   tab === t.id
                     ? 'bg-gradient-to-r from-blush-400 to-lavender-400 text-white shadow-sm'
-                    : 'bg-white/70 text-stone-700 hover:bg-white dark:bg-night-900/60 dark:text-stone-200'
+                    : 'bg-white/80 text-stone-700 hover:bg-white dark:bg-night-900/60 dark:text-stone-200'
                 }`}
               >
                 <Icon className="h-4 w-4" />
@@ -364,22 +282,51 @@ export const ExtrasPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Tab: Questions */}
+      {/* Tab: Questions (130 diverse categorized questions) */}
       {tab === 'questions' && (
-        <div key="tab-questions" className="animate-tab-enter space-y-5">
+        <div key="tab-questions" className="animate-tab-enter space-y-4">
+          {/* Category Filter Rail */}
+          <div className="glass-card p-3.5 sm:p-4">
+            <div className="no-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible">
+              {QUESTION_CATEGORIES.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => {
+                    setQuestionCategory(c.id);
+                    if (c.id === 'all') {
+                      setCustomQuestionIdx(null);
+                      setSelectedQuestionDate(todayIso);
+                    } else {
+                      pickRandomQuestion(c.id, currentIdx);
+                    }
+                  }}
+                  className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+                    questionCategory === c.id
+                      ? 'bg-gradient-to-r from-blush-400 to-lavender-400 text-white shadow-sm'
+                      : 'bg-white/80 text-stone-600 hover:bg-white dark:bg-white/5 dark:text-stone-300'
+                  }`}
+                >
+                  {c.label}
+                </button>
+              ))}
+              <span className="ml-auto hidden shrink-0 text-[11px] font-medium text-stone-400 sm:inline">
+                {RICH_DAILY_QUESTIONS.length} soru çeşidi
+              </span>
+            </div>
+          </div>
+
           <div className="glass-card p-5 sm:p-8">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="pill-badge bg-blush-100 text-blush-500 dark:bg-blush-500/20 dark:text-blush-200">
                   {customQuestionIdx !== null
-                    ? `Sürpriz Soru #${customQuestionIdx + 1}`
+                    ? `${currentCatLabel} • #${customQuestionIdx + 1}`
                     : selectedQuestionDate === todayIso
-                      ? `Bugünün Romantik Sorusu • ${formatShortDate(selectedQuestionDate)}`
+                      ? `Günün Sorusu • ${formatShortDate(selectedQuestionDate)}`
                       : `Önceki Gün • ${formatShortDate(selectedQuestionDate)}`}
                 </span>
-                <span
-                  className={`pill-badge ${getPartnerBadgeClass(user?.display_name || 'Taha')}`}
-                >
+                <span className={`pill-badge ${getPartnerBadgeClass(user?.display_name || 'Taha')}`}>
                   Cevaplayan: {user?.display_name || 'Sen'}
                 </span>
               </div>
@@ -389,21 +336,23 @@ export const ExtrasPage: React.FC = () => {
                   type="button"
                   onClick={() => {
                     setCustomQuestionIdx(null);
+                    setQuestionCategory('all');
                     setEditingAnswerId(null);
                     setAnswerDraft('');
                     setSelectedQuestionDate((d) => addDaysIso(d, -1));
                   }}
-                  className="btn-secondary px-3 py-1.5 text-xs"
+                  className="btn-secondary px-2.5 py-1.5 text-xs"
                   title="Önceki günün sorusu"
+                  aria-label="Önceki gün"
                 >
                   <ChevronLeft className="h-3.5 w-3.5" />
-                  Önceki Gün
                 </button>
                 {(customQuestionIdx !== null || selectedQuestionDate !== todayIso) && (
                   <button
                     type="button"
                     onClick={() => {
                       setCustomQuestionIdx(null);
+                      setQuestionCategory('all');
                       setEditingAnswerId(null);
                       setAnswerDraft('');
                       setSelectedQuestionDate(todayIso);
@@ -432,18 +381,12 @@ export const ExtrasPage: React.FC = () => {
                   type="button"
                   onClick={(e) => {
                     triggerSparkleBurst(e.clientX, e.clientY);
-                    setEditingAnswerId(null);
-                    setAnswerDraft('');
-                    setCustomQuestionIdx((prev) =>
-                      prev === null
-                        ? (activeDaily.index + 1) % SPECIAL_QUESTIONS_POOL.length
-                        : (prev + 1) % SPECIAL_QUESTIONS_POOL.length,
-                    );
+                    pickRandomQuestion(questionCategory, currentIdx);
                   }}
-                  className="btn-secondary group px-3 py-1.5 text-xs"
+                  className="btn-primary px-3.5 py-1.5 text-xs"
                 >
-                  <RefreshCw className="h-3.5 w-3.5 transition-transform duration-500 group-hover:rotate-180" />
-                  Başka Soru
+                  <Dices className="h-3.5 w-3.5" />
+                  Rastgele Soru
                 </button>
               </div>
             </div>
@@ -491,9 +434,8 @@ export const ExtrasPage: React.FC = () => {
                 Karşılıklı Cevaplar
               </h3>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {/* Logged-in Partner's Card */}
                 {myAnswer ? (
-                  <div className="rounded-2xl bg-white/75 p-4 ring-1 ring-stone-200/60 dark:bg-night-900/55 dark:ring-white/10">
+                  <div className="rounded-2xl bg-white/80 p-4 ring-1 ring-stone-200/60 dark:bg-night-900/55 dark:ring-white/10">
                     <div className="flex items-center justify-between gap-2">
                       <span className={`pill-badge ${getPartnerBadgeClass(user?.display_name || myAnswer.author_name)}`}>
                         {getMemberName(myAnswer.author_id, myAnswer.author_name)}
@@ -539,7 +481,6 @@ export const ExtrasPage: React.FC = () => {
                   </div>
                 )}
 
-                {/* Other Partner's Card */}
                 {partnerAnswer ? (
                   <div className="rounded-2xl bg-gradient-to-br from-blush-50/70 to-lavender-50/60 p-4 ring-1 ring-blush-100/80 dark:from-blush-500/10 dark:to-lavender-500/10 dark:ring-white/10">
                     <div className="flex items-center justify-between gap-2">
@@ -565,175 +506,14 @@ export const ExtrasPage: React.FC = () => {
                 )}
               </div>
             </div>
-
-            <div className="mt-5 flex justify-end">
-              <button
-                type="button"
-                onClick={() => setTab('answers')}
-                className="btn-ghost text-xs font-semibold text-blush-500 dark:text-blush-300"
-              >
-                <span>Tüm Cevap Arşivimizi Gör ({groupedArchive.length})</span>
-                <ArrowRight className="h-3.5 w-3.5" />
-              </button>
-            </div>
           </div>
         </div>
       )}
 
-      {/* Tab: Dedicated Answers Archive */}
-      {tab === 'answers' && (
-        <div key="tab-answers" className="animate-tab-enter space-y-4">
-          <div className="glass-card space-y-3 p-4 sm:p-5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 className="font-display text-2xl font-semibold text-stone-900 dark:text-white">
-                  Cevap Arşivimiz
-                </h2>
-                <p className="text-xs text-stone-500 dark:text-stone-400">
-                  {groupedArchive.length} soru · {answers.length} cevap birikti
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setTab('questions')}
-                className="btn-primary text-xs"
-              >
-                <MessageCircleHeart className="h-3.5 w-3.5" />
-                Günün Sorusunu Yanıtla
-              </button>
-            </div>
-
-            <div className="no-scrollbar flex flex-nowrap gap-2 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible">
-              {(
-                [
-                  { id: 'all', label: 'Tümü' },
-                  { id: 'both', label: 'İkimiz de Yanıtladık 💕' },
-                  { id: 'taha', label: 'Taha' },
-                  { id: 'asude', label: 'Asude' },
-                ] as const
-              ).map((f) => (
-                <button
-                  key={f.id}
-                  type="button"
-                  onClick={() => setArchiveFilter(f.id)}
-                  className={`shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
-                    archiveFilter === f.id
-                      ? 'bg-gradient-to-r from-blush-400 to-lavender-400 text-white shadow-sm'
-                      : 'bg-white/70 text-stone-600 hover:bg-white dark:bg-white/5 dark:text-stone-300'
-                  }`}
-                >
-                  {f.label}
-                </button>
-              ))}
-            </div>
-
-            {groupedArchive.length > 0 && (
-              <div className="relative">
-                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
-                <input
-                  type="text"
-                  value={archiveSearch}
-                  onChange={(e) => setArchiveSearch(e.target.value)}
-                  placeholder="Soru veya cevaplarda ara..."
-                  className="glass-input py-2.5 pl-10 text-base sm:text-sm"
-                />
-              </div>
-            )}
-          </div>
-
-          {filteredArchive.length > 0 ? (
-            <div className="space-y-3">
-              {filteredArchive.map((group) => {
-                const iAnswered = group.items.some((a) => a.author_id === user?.id);
-                return (
-                  <div key={group.questionId} className="glass-card p-4 sm:p-6">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="pill-badge bg-stone-100 text-stone-600 dark:bg-white/10 dark:text-stone-300">
-                          {group.dailyDate ? formatShortDate(group.dailyDate) : 'Özel Soru'}
-                        </span>
-                        {group.distinctAuthors.size >= 2 && (
-                          <span className="pill-badge bg-blush-100 text-blush-500 dark:bg-blush-500/20 dark:text-blush-200">
-                            İkimiz de yanıtladık 💕
-                          </span>
-                        )}
-                      </div>
-                      {!iAnswered && (
-                        <button
-                          type="button"
-                          onClick={() => handleJumpToQuestion(group.questionId)}
-                          className="btn-secondary px-3 py-1 text-xs"
-                        >
-                          Sen de yanıtla
-                        </button>
-                      )}
-                    </div>
-
-                    <h3 className="mt-2.5 font-display text-xl font-semibold leading-snug text-stone-900 dark:text-white sm:text-2xl">
-                      {group.questionText}
-                    </h3>
-
-                    <div className="mt-3.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                      {group.items.map((a) => {
-                        const displayName = getMemberName(a.author_id, a.author_name);
-                        return (
-                          <div
-                            key={a.id}
-                            className="rounded-2xl bg-white/70 p-3.5 ring-1 ring-stone-200/50 dark:bg-night-900/50 dark:ring-white/10"
-                          >
-                            <div className="flex items-center justify-between gap-2">
-                              <span className={`pill-badge ${getPartnerBadgeClass(displayName)}`}>
-                                {displayName}
-                              </span>
-                              <div className="flex items-center gap-1 text-[11px] text-stone-400">
-                                <span>{formatShortDate(a.answered_at)}</span>
-                                {a.author_id === user?.id && (
-                                  <button
-                                    type="button"
-                                    onClick={async () => {
-                                      await dataService.deleteAnswer(a.id);
-                                      setAnswers((prev) => prev.filter((x) => x.id !== a.id));
-                                      bumpDataVersion();
-                                    }}
-                                    className="rounded-lg p-1 text-stone-400 hover:bg-rose-50 hover:text-rose-500 dark:hover:bg-rose-500/15"
-                                    title="Sil"
-                                    aria-label="Cevabı sil"
-                                  >
-                                    <Trash2 className="h-3.5 w-3.5" />
-                                  </button>
-                                )}
-                              </div>
-                            </div>
-                            <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-stone-700 dark:text-stone-200">
-                              {a.answer_text}
-                            </p>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="glass-card p-10 text-center">
-              <BookHeart className="mx-auto h-9 w-9 text-blush-300" />
-              <p className="mt-3 text-sm text-stone-500 dark:text-stone-400">
-                {groupedArchive.length === 0
-                  ? 'Henüz kaydedilmiş bir cevap yok. Günün romantik sorusunu yanıtlayarak arşivinizi başlatabilirsiniz.'
-                  : 'Bu filtreyle eşleşen bir soru veya cevap bulunamadı.'}
-              </p>
-              {groupedArchive.length === 0 && (
-                <button
-                  type="button"
-                  onClick={() => setTab('questions')}
-                  className="btn-primary mt-4 text-xs"
-                >
-                  Günün Sorusunu Yanıtla
-                </button>
-              )}
-            </div>
-          )}
+      {/* Tab: Conflicting Dilemmas Game (60 dilemmas) */}
+      {tab === 'dilemmas' && (
+        <div key="tab-dilemmas" className="animate-tab-enter">
+          <DilemmasTab answers={answers} onAnswerSaved={handleDilemmaSaved} />
         </div>
       )}
 
@@ -741,83 +521,6 @@ export const ExtrasPage: React.FC = () => {
       {tab === 'quiz' && (
         <div key="tab-quiz" className="animate-tab-enter">
           <CoupleQuizTab />
-        </div>
-      )}
-
-      {/* Tab: Countdowns */}
-      {tab === 'countdowns' && (
-        <div key="tab-countdowns" className="animate-tab-enter space-y-5">
-          <form onSubmit={handleAddCountdown} className="glass-card grid grid-cols-1 gap-3 p-6 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr_auto]">
-            <input required value={cdTitle} onChange={(e) => setCdTitle(e.target.value)} placeholder="Etkinlik (örn. Yıl dönümümüz)" className="glass-input" />
-            <input required type="datetime-local" value={cdDate} onChange={(e) => setCdDate(e.target.value)} className="glass-input" />
-            <select value={cdCategory} onChange={(e) => setCdCategory(e.target.value as CountdownItem['category'])} className="glass-input">
-              {COUNTDOWN_CATEGORIES.map((c) => (
-                <option key={c.id} value={c.id}>{c.emoji} {c.label}</option>
-              ))}
-            </select>
-            <input value={cdNotes} onChange={(e) => setCdNotes(e.target.value)} placeholder="Küçük not" className="glass-input" />
-            <button type="submit" className="btn-primary px-5">
-              <Plus className="h-4 w-4" /> Ekle
-            </button>
-          </form>
-
-          {countdowns.length ? (
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              {countdowns.map((cd) => {
-                const diff = computeCountdown(cd.target_date);
-                return (
-                  <div key={cd.id} className="glass-card p-6">
-                    <div className="flex items-start justify-between">
-                      <div>
-                        <span className="text-2xl">{cd.emoji}</span>
-                        <h3 className="mt-1 font-display text-2xl font-semibold text-stone-900 dark:text-white">
-                          {cd.title}
-                        </h3>
-                        <p className="text-xs text-stone-500 dark:text-stone-400">
-                          {new Date(cd.target_date).toLocaleString('tr-TR')}
-                          {getMemberName(cd.created_by) ? ` • Ekleyen: ${getMemberName(cd.created_by)}` : ''}
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          await dataService.deleteCountdown(cd.id);
-                          setCountdowns((prev) => prev.filter((x) => x.id !== cd.id));
-                        }}
-                        className="rounded-lg p-1.5 text-stone-400 hover:text-rose-500"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
-
-                    <div className="mt-4 grid grid-cols-4 gap-2 text-center">
-                      {[
-                        { label: 'Gün', val: diff.days },
-                        { label: 'Saat', val: diff.hours },
-                        { label: 'Dk', val: diff.minutes },
-                        { label: 'Sn', val: diff.seconds },
-                      ].map((box) => (
-                        <div key={box.label} className="rounded-2xl bg-gradient-to-br from-blush-50 to-lavender-50 py-3 dark:from-white/10 dark:to-white/5">
-                          <div className="font-display text-2xl font-bold text-stone-900 dark:text-white">
-                            {String(box.val).padStart(2, '0')}
-                          </div>
-                          <div className="text-[10px] font-semibold uppercase tracking-wide text-stone-500 dark:text-stone-400">
-                            {box.label}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                    {diff.isPast && <p className="mt-2 text-center text-xs font-medium text-blush-500">Bu özel gün geldi geçti 💕</p>}
-                    {cd.notes && <p className="mt-2 text-xs text-stone-600 dark:text-stone-300">{cd.notes}</p>}
-                  </div>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="glass-card p-10 text-center text-sm text-stone-500">
-              Henüz geri sayım eklenmedi. Yıl dönümü, doğum günü veya planlanan bir seyahat ekleyebilirsiniz.
-            </div>
-          )}
         </div>
       )}
 
