@@ -5,11 +5,13 @@ import {
   Dices,
   Edit3,
   ExternalLink,
+  Gamepad2,
   Lock,
   MailOpen,
   MessageCircleHeart,
   Music,
   Scale,
+  Timer,
   Trash2,
   Trophy,
 } from 'lucide-react';
@@ -26,9 +28,15 @@ import { sendPartnerPush } from '../lib/pushNotifications';
 import { MediaEmbedPlayer } from '../components/MediaEmbedPlayer';
 import { CoupleQuizTab } from '../components/CoupleQuizTab';
 import { DilemmasTab } from '../components/DilemmasTab';
+import { MostLikelyTab } from '../components/MostLikelyTab';
+import { TruthOrDareTab } from '../components/TruthOrDareTab';
+import { FiveSecondTab } from '../components/FiveSecondTab';
 import type { FutureLetter, QuestionAnswer, SongItem } from '../types';
 
-type ExtraTab = 'questions' | 'dilemmas' | 'quiz' | 'songs' | 'letters';
+type ExtraTab = 'questions' | 'games' | 'songs' | 'letters';
+type GameKey = 'mostlikely' | 'dilemmas' | 'truthdare' | 'fivesec' | 'quiz';
+
+const GAME_KEYS: GameKey[] = ['mostlikely', 'dilemmas', 'truthdare', 'fivesec', 'quiz'];
 
 function getDailyQuestionForDate(isoDate: string): {
   questionId: string;
@@ -60,14 +68,22 @@ function getPartnerBadgeClass(name: string): string {
 export const ExtrasPage: React.FC = () => {
   const { couple, members, user, mode, dataVersion, bumpDataVersion, showToast, requestConfirm, getMemberName } = useUniverse();
 
-  const [tab, setTab] = useState<ExtraTab>(() => {
-    const saved = sessionStorage.getItem('olu_extras_tab') as ExtraTab | null;
-    if (saved && ['questions', 'dilemmas', 'quiz', 'songs', 'letters'].includes(saved)) {
+  const [initialRouteState] = useState<{ tab: ExtraTab; game: GameKey }>(() => {
+    const saved = sessionStorage.getItem('olu_extras_tab');
+    if (saved) {
       sessionStorage.removeItem('olu_extras_tab');
-      return saved;
+      if (GAME_KEYS.includes(saved as GameKey)) {
+        return { tab: 'games', game: saved as GameKey };
+      }
+      if (['questions', 'games', 'songs', 'letters'].includes(saved)) {
+        return { tab: saved as ExtraTab, game: 'mostlikely' };
+      }
     }
-    return 'questions';
+    return { tab: 'games', game: 'mostlikely' };
   });
+
+  const [tab, setTab] = useState<ExtraTab>(initialRouteState.tab);
+  const [activeGame, setActiveGame] = useState<GameKey>(initialRouteState.game);
 
   // Questions state
   const todayIso = getTodayIso();
@@ -127,7 +143,10 @@ export const ExtrasPage: React.FC = () => {
     QUESTION_CATEGORIES.find((c) => c.id === currentItem.category)?.label || 'Soru';
 
   const dailyQuestionAnswers = useMemo(
-    () => answers.filter((a) => !a.question_id.startsWith('dilemma-')),
+    () =>
+      answers.filter(
+        (a) => !a.question_id.startsWith('dilemma-') && !a.question_id.startsWith('mostlikely-'),
+      ),
     [answers],
   );
   const currentAnswers = useMemo(
@@ -243,11 +262,18 @@ export const ExtrasPage: React.FC = () => {
   };
 
   const tabs: Array<{ id: ExtraTab; label: string; icon: React.FC<{ className?: string }> }> = [
+    { id: 'games', label: 'Oyunlar', icon: Gamepad2 },
     { id: 'questions', label: 'Günün Sorusu', icon: MessageCircleHeart },
-    { id: 'dilemmas', label: 'Çelişkili Sorular', icon: Scale },
-    { id: 'quiz', label: 'Çift Oyunu', icon: Trophy },
     { id: 'songs', label: 'Bizim Şarkılarımız', icon: Music },
     { id: 'letters', label: 'Zaman Kapsülüne Mektup', icon: Lock },
+  ];
+
+  const games: Array<{ id: GameKey; label: string; icon: React.FC<{ className?: string }> }> = [
+    { id: 'mostlikely', label: 'Hangimiz Daha Çok?', icon: Trophy },
+    { id: 'dilemmas', label: 'Çelişkili Sorular', icon: Scale },
+    { id: 'truthdare', label: 'Doğruluk / Cesaret', icon: Dices },
+    { id: 'fivesec', label: '5 Saniye', icon: Timer },
+    { id: 'quiz', label: 'Çift Testi', icon: MessageCircleHeart },
   ];
 
   return (
@@ -510,17 +536,44 @@ export const ExtrasPage: React.FC = () => {
         </div>
       )}
 
-      {/* Tab: Conflicting Dilemmas Game (60 dilemmas) */}
-      {tab === 'dilemmas' && (
-        <div key="tab-dilemmas" className="animate-tab-enter">
-          <DilemmasTab answers={answers} onAnswerSaved={handleDilemmaSaved} />
-        </div>
-      )}
+      {/* Tab: Playful Games Hub */}
+      {tab === 'games' && (
+        <div key="tab-games" className="animate-tab-enter space-y-4">
+          <div className="glass-card p-3 sm:p-4">
+            <div className="no-scrollbar flex flex-nowrap gap-1.5 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible">
+              {games.map((g) => {
+                const GIcon = g.icon;
+                const active = activeGame === g.id;
+                return (
+                  <button
+                    key={g.id}
+                    type="button"
+                    onClick={() => setActiveGame(g.id)}
+                    className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-2 text-xs font-semibold transition ${
+                      active
+                        ? 'bg-gradient-to-r from-blush-400 to-lavender-400 text-white shadow-sm'
+                        : 'bg-white/80 text-stone-700 hover:bg-white dark:bg-white/5 dark:text-stone-200'
+                    }`}
+                  >
+                    <GIcon className="h-3.5 w-3.5" />
+                    {g.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
-      {/* Tab: Couple Quiz Mini Game */}
-      {tab === 'quiz' && (
-        <div key="tab-quiz" className="animate-tab-enter">
-          <CoupleQuizTab />
+          <div key={activeGame} className="animate-tab-enter">
+            {activeGame === 'mostlikely' && (
+              <MostLikelyTab answers={answers} onAnswerSaved={handleDilemmaSaved} />
+            )}
+            {activeGame === 'dilemmas' && (
+              <DilemmasTab answers={answers} onAnswerSaved={handleDilemmaSaved} />
+            )}
+            {activeGame === 'truthdare' && <TruthOrDareTab />}
+            {activeGame === 'fivesec' && <FiveSecondTab />}
+            {activeGame === 'quiz' && <CoupleQuizTab />}
+          </div>
         </div>
       )}
 
