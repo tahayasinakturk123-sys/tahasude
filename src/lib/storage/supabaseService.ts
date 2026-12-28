@@ -32,12 +32,49 @@ import type {
 
 const BUCKET = 'memory-photos';
 const signedUrlCache = new Map<string, { url: string; expiresAt: number }>();
+const readCache = new Map<string, { data: unknown; expiresAt: number }>();
+const inflightReads = new Map<string, Promise<unknown>>();
 let cachedSession: SessionState | null = null;
 let sessionExpiresAt = 0;
 
 function invalidateSessionCache() {
   cachedSession = null;
   sessionExpiresAt = 0;
+}
+
+function invalidateCache(prefix?: string) {
+  if (!prefix) {
+    readCache.clear();
+    inflightReads.clear();
+    return;
+  }
+  for (const k of readCache.keys()) {
+    if (k.startsWith(prefix)) readCache.delete(k);
+  }
+  for (const k of inflightReads.keys()) {
+    if (k.startsWith(prefix)) inflightReads.delete(k);
+  }
+}
+
+async function cachedRead<T>(key: string, fetcher: () => Promise<T>, ttlMs = 45_000): Promise<T> {
+  const hit = readCache.get(key);
+  if (hit && hit.expiresAt > Date.now()) {
+    return hit.data as T;
+  }
+  const pending = inflightReads.get(key);
+  if (pending) {
+    return pending as Promise<T>;
+  }
+  const promise = fetcher()
+    .then((data) => {
+      readCache.set(key, { data, expiresAt: Date.now() + ttlMs });
+      return data;
+    })
+    .finally(() => {
+      inflightReads.delete(key);
+    });
+  inflightReads.set(key, promise);
+  return promise;
 }
 
 const ALLOWED_NAME_EMAIL_MAP: Record<string, string> = {
@@ -173,6 +210,7 @@ export class SupabaseDataService implements DataService {
 
   async signIn(nameInput: string, password: string): Promise<SessionState> {
     invalidateSessionCache();
+    invalidateCache();
     const client = mustClient();
     const email = resolveAllowedEmail(nameInput);
     const { error } = await client.auth.signInWithPassword({ email, password });
@@ -188,6 +226,7 @@ export class SupabaseDataService implements DataService {
   async signOut(): Promise<void> {
     signedUrlCache.clear();
     invalidateSessionCache();
+    invalidateCache();
     await mustClient().auth.signOut();
   }
 
@@ -241,13 +280,15 @@ export class SupabaseDataService implements DataService {
   }
 
   async listYears(coupleId: string): Promise<YearRecord[]> {
-    const { data, error } = await mustClient()
-      .from('years')
-      .select('*')
-      .eq('couple_id', coupleId)
-      .order('year_number', { ascending: true });
-    if (error) throw error;
-    return (data as YearRecord[]) || [];
+    return cachedRead(`years:${coupleId}`, async () => {
+      const { data, error } = await mustClient()
+        .from('years')
+        .select('*')
+        .eq('couple_id', coupleId)
+        .order('year_number', { ascending: true });
+      if (error) throw error;
+      return (data as YearRecord[]) || [];
+    });
   }
 
   async createYear(coupleId: string, yearNumber: number, title: string): Promise<YearRecord> {
@@ -262,6 +303,7 @@ export class SupabaseDataService implements DataService {
       .select('*')
       .single();
     if (error) throw error;
+    invalidateCache('years:');
     return data as YearRecord;
   }
 
@@ -276,28 +318,33 @@ export class SupabaseDataService implements DataService {
       .select('*')
       .single();
     if (error) throw error;
+    invalidateCache('years:');
     return data as YearRecord;
   }
 
   async listMemoriesForCouple(coupleId: string): Promise<DailyMemory[]> {
-    const { data, error } = await mustClient()
-      .from('daily_memories')
-      .select('*')
-      .eq('couple_id', coupleId)
-      .order('memory_date', { ascending: true });
-    if (error) throw error;
-    return (data as DailyMemory[]) || [];
+    return cachedRead(`memories:${coupleId}:all`, async () => {
+      const { data, error } = await mustClient()
+        .from('daily_memories')
+        .select('*')
+        .eq('couple_id', coupleId)
+        .order('memory_date', { ascending: true });
+      if (error) throw error;
+      return (data as DailyMemory[]) || [];
+    });
   }
 
   async listMemoriesForYear(coupleId: string, yearId: string): Promise<DailyMemory[]> {
-    const { data, error } = await mustClient()
-      .from('daily_memories')
-      .select('*')
-      .eq('couple_id', coupleId)
-      .eq('year_id', yearId)
-      .order('memory_date', { ascending: true });
-    if (error) throw error;
-    return (data as DailyMemory[]) || [];
+    return cachedRead(`memories:${coupleId}:${yearId}`, async () => {
+      const { data, error } = await mustClient()
+        .from('daily_memories')
+        .select('*')
+        .eq('couple_id', coupleId)
+        .eq('year_id', yearId)
+        .order('memory_date', { ascending: true });
+      if (error) throw error;
+      return (data as DailyMemory[]) || [];
+    });
   }
 
   async saveMemory(input: SaveMemoryInput): Promise<DailyMemory> {
@@ -319,6 +366,7 @@ export class SupabaseDataService implements DataService {
         .select('*')
         .single();
       if (error) throw error;
+      invalidateCache('memories:');
       return data as DailyMemory;
     }
 
@@ -348,12 +396,14 @@ export class SupabaseDataService implements DataService {
       .select('*')
       .single();
     if (error) throw error;
+    invalidateCache('memories:');
     return data as DailyMemory;
   }
 
   async deleteMemory(memoryId: string): Promise<void> {
     const { error } = await mustClient().from('daily_memories').delete().eq('id', memoryId);
     if (error) throw error;
+    invalidateCache('memories:');
   }
 
   async getRevisions(memoryId: string): Promise<MemoryRevision[]> {
@@ -367,11 +417,13 @@ export class SupabaseDataService implements DataService {
   }
 
   async listActivities(coupleId: string, yearId?: string): Promise<Activity[]> {
-    let query = mustClient().from('activities').select('*').eq('couple_id', coupleId);
-    if (yearId) query = query.eq('year_id', yearId);
-    const { data, error } = await query.order('activity_date', { ascending: false });
-    if (error) throw error;
-    return (data as Activity[]) || [];
+    return cachedRead(`activities:${coupleId}:${yearId || 'all'}`, async () => {
+      let query = mustClient().from('activities').select('*').eq('couple_id', coupleId);
+      if (yearId) query = query.eq('year_id', yearId);
+      const { data, error } = await query.order('activity_date', { ascending: false });
+      if (error) throw error;
+      return (data as Activity[]) || [];
+    });
   }
 
   async saveActivity(input: SaveActivityInput): Promise<Activity> {
@@ -386,6 +438,7 @@ export class SupabaseDataService implements DataService {
         .select('*')
         .single();
       if (error) throw error;
+      invalidateCache('activities:');
       return data as Activity;
     }
     const { data, error } = await client
@@ -394,27 +447,31 @@ export class SupabaseDataService implements DataService {
       .select('*')
       .single();
     if (error) throw error;
+    invalidateCache('activities:');
     return data as Activity;
   }
 
   async deleteActivity(activityId: string): Promise<void> {
     const { error } = await mustClient().from('activities').delete().eq('id', activityId);
     if (error) throw error;
+    invalidateCache('activities:');
   }
 
   async listPhotos(coupleId: string, yearId?: string): Promise<MemoryPhoto[]> {
-    let query = mustClient().from('memory_photos').select('*').eq('couple_id', coupleId);
-    if (yearId) query = query.eq('year_id', yearId);
-    const { data, error } = await query
-      .order('memory_date', { ascending: false })
-      .order('created_at', { ascending: false });
-    if (error) throw error;
-    const rows = (data as MemoryPhoto[]) || [];
-    const urls = await getSignedPhotoUrlsBatch(rows.map((p) => p.storage_path));
-    return rows.map((p) => ({
-      ...p,
-      resolved_url: urls.get(p.storage_path),
-    }));
+    return cachedRead(`photos:${coupleId}:${yearId || 'all'}`, async () => {
+      let query = mustClient().from('memory_photos').select('*').eq('couple_id', coupleId);
+      if (yearId) query = query.eq('year_id', yearId);
+      const { data, error } = await query
+        .order('memory_date', { ascending: false })
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      const rows = (data as MemoryPhoto[]) || [];
+      const urls = await getSignedPhotoUrlsBatch(rows.map((p) => p.storage_path));
+      return rows.map((p) => ({
+        ...p,
+        resolved_url: urls.get(p.storage_path),
+      }));
+    });
   }
 
   async uploadPhoto(input: UploadPhotoInput): Promise<MemoryPhoto> {
@@ -443,6 +500,7 @@ export class SupabaseDataService implements DataService {
       .select('*')
       .single();
     if (error) throw error;
+    invalidateCache('photos:');
     const row = data as MemoryPhoto;
     return { ...row, resolved_url: await getSignedPhotoUrl(row.storage_path) };
   }
@@ -458,6 +516,7 @@ export class SupabaseDataService implements DataService {
       .select('*')
       .single();
     if (error) throw error;
+    invalidateCache('photos:');
     const row = data as MemoryPhoto;
     return { ...row, resolved_url: await getSignedPhotoUrl(row.storage_path) };
   }
@@ -468,6 +527,7 @@ export class SupabaseDataService implements DataService {
     signedUrlCache.delete(photo.storage_path);
     const { error } = await client.from('memory_photos').delete().eq('id', photo.id);
     if (error) throw error;
+    invalidateCache('photos:');
   }
 
   async resolveUrl(path: string | null): Promise<string | undefined> {
@@ -475,18 +535,20 @@ export class SupabaseDataService implements DataService {
   }
 
   async listVoiceNotes(coupleId: string, yearId?: string): Promise<VoiceNote[]> {
-    let query = mustClient().from('voice_notes').select('*').eq('couple_id', coupleId);
-    if (yearId) query = query.eq('year_id', yearId);
-    const { data, error } = await query
-      .order('memory_date', { ascending: false })
-      .order('created_at', { ascending: false });
-    if (error) throw error;
-    const rows = (data as VoiceNote[]) || [];
-    const urls = await getSignedPhotoUrlsBatch(rows.map((n) => n.storage_path));
-    return rows.map((n) => ({
-      ...n,
-      resolved_url: urls.get(n.storage_path),
-    }));
+    return cachedRead(`voice:${coupleId}:${yearId || 'all'}`, async () => {
+      let query = mustClient().from('voice_notes').select('*').eq('couple_id', coupleId);
+      if (yearId) query = query.eq('year_id', yearId);
+      const { data, error } = await query
+        .order('memory_date', { ascending: false })
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      const rows = (data as VoiceNote[]) || [];
+      const urls = await getSignedPhotoUrlsBatch(rows.map((n) => n.storage_path));
+      return rows.map((n) => ({
+        ...n,
+        resolved_url: urls.get(n.storage_path),
+      }));
+    });
   }
 
   async uploadVoiceNote(input: UploadVoiceNoteInput): Promise<VoiceNote> {
@@ -513,6 +575,7 @@ export class SupabaseDataService implements DataService {
       .select('*')
       .single();
     if (error) throw error;
+    invalidateCache('voice:');
     const row = data as VoiceNote;
     return { ...row, resolved_url: await getSignedPhotoUrl(row.storage_path) };
   }
@@ -523,42 +586,47 @@ export class SupabaseDataService implements DataService {
     signedUrlCache.delete(note.storage_path);
     const { error } = await client.from('voice_notes').delete().eq('id', note.id);
     if (error) throw error;
+    invalidateCache('voice:');
   }
 
   async listGoals(coupleId: string, yearId: string): Promise<YearlyGoal[]> {
-    const { data, error } = await mustClient()
-      .from('yearly_goals')
-      .select('*')
-      .eq('couple_id', coupleId)
-      .eq('year_id', yearId)
-      .order('created_at', { ascending: false });
-    if (error) throw error;
-    const rows = (data as YearlyGoal[]) || [];
-    const urls = await getSignedPhotoUrlsBatch(
-      rows.flatMap((g) => [g.cover_photo_path, g.completion_photo_path]),
-    );
-    return rows.map((g) => ({
-      ...g,
-      cover_photo_url: g.cover_photo_path ? urls.get(g.cover_photo_path) : undefined,
-      completion_photo_url: g.completion_photo_path ? urls.get(g.completion_photo_path) : undefined,
-    }));
+    return cachedRead(`goals:${coupleId}:${yearId}`, async () => {
+      const { data, error } = await mustClient()
+        .from('yearly_goals')
+        .select('*')
+        .eq('couple_id', coupleId)
+        .eq('year_id', yearId)
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      const rows = (data as YearlyGoal[]) || [];
+      const urls = await getSignedPhotoUrlsBatch(
+        rows.flatMap((g) => [g.cover_photo_path, g.completion_photo_path]),
+      );
+      return rows.map((g) => ({
+        ...g,
+        cover_photo_url: g.cover_photo_path ? urls.get(g.cover_photo_path) : undefined,
+        completion_photo_url: g.completion_photo_path ? urls.get(g.completion_photo_path) : undefined,
+      }));
+    });
   }
 
   async listAllGoals(coupleId: string): Promise<YearlyGoal[]> {
-    const { data, error } = await mustClient()
-      .from('yearly_goals')
-      .select('*')
-      .eq('couple_id', coupleId);
-    if (error) throw error;
-    const rows = (data as YearlyGoal[]) || [];
-    const urls = await getSignedPhotoUrlsBatch(
-      rows.flatMap((g) => [g.cover_photo_path, g.completion_photo_path]),
-    );
-    return rows.map((g) => ({
-      ...g,
-      cover_photo_url: g.cover_photo_path ? urls.get(g.cover_photo_path) : undefined,
-      completion_photo_url: g.completion_photo_path ? urls.get(g.completion_photo_path) : undefined,
-    }));
+    return cachedRead(`goals:${coupleId}:all`, async () => {
+      const { data, error } = await mustClient()
+        .from('yearly_goals')
+        .select('*')
+        .eq('couple_id', coupleId);
+      if (error) throw error;
+      const rows = (data as YearlyGoal[]) || [];
+      const urls = await getSignedPhotoUrlsBatch(
+        rows.flatMap((g) => [g.cover_photo_path, g.completion_photo_path]),
+      );
+      return rows.map((g) => ({
+        ...g,
+        cover_photo_url: g.cover_photo_path ? urls.get(g.cover_photo_path) : undefined,
+        completion_photo_url: g.completion_photo_path ? urls.get(g.completion_photo_path) : undefined,
+      }));
+    });
   }
 
   async saveGoal(input: SaveGoalInput): Promise<YearlyGoal> {
@@ -593,6 +661,7 @@ export class SupabaseDataService implements DataService {
 
     const { data, error } = await query.select('*').single();
     if (error) throw error;
+    invalidateCache('goals:');
     const row = data as YearlyGoal;
     return {
       ...row,
@@ -623,6 +692,7 @@ export class SupabaseDataService implements DataService {
       .select('*')
       .single();
     if (error) throw error;
+    invalidateCache('goals:');
     const row = data as YearlyGoal;
     return {
       ...row,
@@ -634,17 +704,20 @@ export class SupabaseDataService implements DataService {
   async deleteGoal(goalId: string): Promise<void> {
     const { error } = await mustClient().from('yearly_goals').delete().eq('id', goalId);
     if (error) throw error;
+    invalidateCache('goals:');
   }
 
   async listSpontaneous(coupleId: string): Promise<SpontaneousActivity[]> {
-    const { data, error } = await mustClient()
-      .from('spontaneous_activities')
-      .select('*')
-      .eq('couple_id', coupleId)
-      .order('is_done', { ascending: true })
-      .order('created_at', { ascending: false });
-    if (error) throw error;
-    return (data as SpontaneousActivity[]) || [];
+    return cachedRead(`spontaneous:${coupleId}`, async () => {
+      const { data, error } = await mustClient()
+        .from('spontaneous_activities')
+        .select('*')
+        .eq('couple_id', coupleId)
+        .order('is_done', { ascending: true })
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      return (data as SpontaneousActivity[]) || [];
+    });
   }
 
   async saveSpontaneous(input: {
@@ -661,6 +734,7 @@ export class SupabaseDataService implements DataService {
       : client.from('spontaneous_activities').insert({ ...input, created_by: authData.user?.id || null });
     const { data, error } = await query.select('*').single();
     if (error) throw error;
+    invalidateCache('spontaneous:');
     return data as SpontaneousActivity;
   }
 
@@ -677,22 +751,26 @@ export class SupabaseDataService implements DataService {
       .select('*')
       .single();
     if (error) throw error;
+    invalidateCache('spontaneous:');
     return data as SpontaneousActivity;
   }
 
   async deleteSpontaneous(id: string): Promise<void> {
     const { error } = await mustClient().from('spontaneous_activities').delete().eq('id', id);
     if (error) throw error;
+    invalidateCache('spontaneous:');
   }
 
   async listAnswers(coupleId: string): Promise<QuestionAnswer[]> {
-    const { data, error } = await mustClient()
-      .from('question_answers')
-      .select('*')
-      .eq('couple_id', coupleId)
-      .order('answered_at', { ascending: false });
-    if (error) throw error;
-    return (data as QuestionAnswer[]) || [];
+    return cachedRead(`answers:${coupleId}`, async () => {
+      const { data, error } = await mustClient()
+        .from('question_answers')
+        .select('*')
+        .eq('couple_id', coupleId)
+        .order('answered_at', { ascending: false });
+      if (error) throw error;
+      return (data as QuestionAnswer[]) || [];
+    });
   }
 
   async saveAnswer(input: {
@@ -716,6 +794,7 @@ export class SupabaseDataService implements DataService {
         .select('*')
         .single();
       if (error) throw error;
+      invalidateCache('answers:');
       return data as QuestionAnswer;
     }
     const { data, error } = await mustClient()
@@ -731,22 +810,26 @@ export class SupabaseDataService implements DataService {
       .select('*')
       .single();
     if (error) throw error;
+    invalidateCache('answers:');
     return data as QuestionAnswer;
   }
 
   async deleteAnswer(id: string): Promise<void> {
     const { error } = await mustClient().from('question_answers').delete().eq('id', id);
     if (error) throw error;
+    invalidateCache('answers:');
   }
 
   async listCountdowns(coupleId: string): Promise<CountdownItem[]> {
-    const { data, error } = await mustClient()
-      .from('countdowns')
-      .select('*')
-      .eq('couple_id', coupleId)
-      .order('target_date', { ascending: true });
-    if (error) throw error;
-    return (data as CountdownItem[]) || [];
+    return cachedRead(`countdowns:${coupleId}`, async () => {
+      const { data, error } = await mustClient()
+        .from('countdowns')
+        .select('*')
+        .eq('couple_id', coupleId)
+        .order('target_date', { ascending: true });
+      if (error) throw error;
+      return (data as CountdownItem[]) || [];
+    });
   }
 
   async saveCountdown(
@@ -759,22 +842,26 @@ export class SupabaseDataService implements DataService {
       : client.from('countdowns').insert({ ...input, created_by: authData.user?.id || null });
     const { data, error } = await query.select('*').single();
     if (error) throw error;
+    invalidateCache('countdowns:');
     return data as CountdownItem;
   }
 
   async deleteCountdown(id: string): Promise<void> {
     const { error } = await mustClient().from('countdowns').delete().eq('id', id);
     if (error) throw error;
+    invalidateCache('countdowns:');
   }
 
   async listSongs(coupleId: string): Promise<SongItem[]> {
-    const { data, error } = await mustClient()
-      .from('songs')
-      .select('*')
-      .eq('couple_id', coupleId)
-      .order('created_at', { ascending: false });
-    if (error) throw error;
-    return (data as SongItem[]) || [];
+    return cachedRead(`songs:${coupleId}`, async () => {
+      const { data, error } = await mustClient()
+        .from('songs')
+        .select('*')
+        .eq('couple_id', coupleId)
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      return (data as SongItem[]) || [];
+    });
   }
 
   async saveSong(
@@ -790,21 +877,25 @@ export class SupabaseDataService implements DataService {
         });
     const { data, error } = await query.select('*').single();
     if (error) throw error;
+    invalidateCache('songs:');
     return data as SongItem;
   }
 
   async deleteSong(id: string): Promise<void> {
     const { error } = await mustClient().from('songs').delete().eq('id', id);
     if (error) throw error;
+    invalidateCache('songs:');
   }
 
   async listFutureLetters(coupleId: string): Promise<FutureLetter[]> {
-    // Calls SECURITY DEFINER RPC that strips locked letter content server-side
-    const { data, error } = await mustClient().rpc('get_future_letters', {
-      p_couple_id: coupleId,
+    return cachedRead(`letters:${coupleId}`, async () => {
+      // Calls SECURITY DEFINER RPC that strips locked letter content server-side
+      const { data, error } = await mustClient().rpc('get_future_letters', {
+        p_couple_id: coupleId,
+      });
+      if (error) throw error;
+      return (data as FutureLetter[]) || [];
     });
-    if (error) throw error;
-    return (data as FutureLetter[]) || [];
   }
 
   async createFutureLetter(input: {
@@ -822,6 +913,7 @@ export class SupabaseDataService implements DataService {
       author_name: session.user.display_name,
     });
     if (error) throw error;
+    invalidateCache('letters:');
     const all = await this.listFutureLetters(input.couple_id);
     return all[0];
   }
@@ -829,17 +921,24 @@ export class SupabaseDataService implements DataService {
   async deleteFutureLetter(id: string): Promise<void> {
     const { error } = await mustClient().from('future_letters').delete().eq('id', id);
     if (error) throw error;
+    invalidateCache('letters:');
   }
 
   async listNudges(coupleId: string, limit = 20): Promise<LoveNudge[]> {
-    const { data, error } = await mustClient()
-      .from('love_nudges')
-      .select('*')
-      .eq('couple_id', coupleId)
-      .order('created_at', { ascending: false })
-      .limit(limit);
-    if (error) throw error;
-    return (data as LoveNudge[]) || [];
+    return cachedRead(
+      `nudges:${coupleId}:${limit}`,
+      async () => {
+        const { data, error } = await mustClient()
+          .from('love_nudges')
+          .select('*')
+          .eq('couple_id', coupleId)
+          .order('created_at', { ascending: false })
+          .limit(limit);
+        if (error) throw error;
+        return (data as LoveNudge[]) || [];
+      },
+      15_000,
+    );
   }
 
   async sendNudge(input: SendNudgeInput): Promise<LoveNudge> {
@@ -859,12 +958,14 @@ export class SupabaseDataService implements DataService {
       .select('*')
       .single();
     if (error) throw error;
+    invalidateCache('nudges:');
     return data as LoveNudge;
   }
 
   async deleteNudge(id: string): Promise<void> {
     const { error } = await mustClient().from('love_nudges').delete().eq('id', id);
     if (error) throw error;
+    invalidateCache('nudges:');
   }
 
   async exportAllData(coupleId: string): Promise<BackupPayload> {

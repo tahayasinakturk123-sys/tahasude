@@ -1,4 +1,4 @@
-import React, { Suspense, lazy } from 'react';
+import React, { Suspense, lazy, useEffect } from 'react';
 import { Heart } from 'lucide-react';
 import { UniverseProvider, useUniverse } from './context/UniverseContext';
 import { AuthOnboarding } from './components/AuthOnboarding';
@@ -30,6 +30,18 @@ const PageFallback: React.FC = () => (
 
 const AppContent: React.FC = () => {
   const { loading, couple, route, pinEnabled, pinLocked } = useUniverse();
+
+  // Silently prefetch primary tab chunks after Home settles so switching feels instant
+  useEffect(() => {
+    if (!couple) return;
+    const timer = window.setTimeout(() => {
+      void import('./pages/JournalPage');
+      void import('./pages/CalendarPage');
+      void import('./pages/ExtrasPage');
+      void import('./pages/GalleryPage');
+    }, 1500);
+    return () => window.clearTimeout(timer);
+  }, [couple]);
 
   if (loading) {
     return (

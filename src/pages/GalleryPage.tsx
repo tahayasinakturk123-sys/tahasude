@@ -465,8 +465,9 @@ export const GalleryPage: React.FC = () => {
                           src={photo.resolved_url}
                           alt={photo.caption || 'Anı karesi'}
                           loading="lazy"
+                          decoding="async"
                           onClick={() => setLightboxState({ index: globalIndex, slideshow: false })}
-                          className="h-full w-full cursor-pointer object-cover transition-transform duration-500 group-hover:scale-105"
+                          className="h-full w-full cursor-pointer object-cover transition-transform duration-300 group-hover:scale-105"
                         />
                         <button
                           type="button"
@@ -474,17 +475,17 @@ export const GalleryPage: React.FC = () => {
                             e.stopPropagation();
                             handleToggleFav(photo);
                           }}
-                          className={`absolute right-1.5 top-1.5 rounded-full p-1.5 backdrop-blur transition ${
+                          className={`absolute right-1.5 top-1.5 rounded-full p-1.5 transition-transform active:scale-90 ${
                             photo.is_favorite
                               ? 'bg-blush-500 text-white shadow'
-                              : 'bg-black/30 text-white opacity-80 hover:bg-black/55'
+                              : 'bg-black/55 text-white hover:bg-black/70'
                           }`}
                           aria-label="Favori değiştir"
                         >
                           <Heart className={`h-3 w-3 ${photo.is_favorite ? 'fill-current' : ''}`} />
                         </button>
                         {getMemberName(photo.uploaded_by) && (
-                          <span className="pointer-events-none absolute left-1.5 top-1.5 rounded-full bg-black/45 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur">
+                          <span className="pointer-events-none absolute left-1.5 top-1.5 rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-semibold text-white">
                             {getMemberName(photo.uploaded_by)}
                           </span>
                         )}
@@ -505,23 +506,24 @@ export const GalleryPage: React.FC = () => {
             {filtered.map((photo, idx) => (
               <div
                 key={photo.id}
-                className="masonry-item group glass-card relative overflow-hidden p-2 transition-all hover:shadow-soft"
+                className="masonry-item group glass-card relative overflow-hidden p-2 transition-transform duration-200 hover:shadow-soft"
               >
                 <div className="relative overflow-hidden rounded-2xl bg-stone-100 dark:bg-night-900">
                   <img
                     src={photo.resolved_url}
                     alt={photo.caption || 'Anı karesi'}
                     loading="lazy"
+                    decoding="async"
                     onClick={() => setLightboxState({ index: idx, slideshow: false })}
-                    className="w-full cursor-pointer object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+                    className="w-full cursor-pointer object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                   />
                   <button
                     type="button"
                     onClick={() => handleToggleFav(photo)}
-                    className={`absolute right-2.5 top-2.5 rounded-full p-2 backdrop-blur transition ${
+                    className={`absolute right-2.5 top-2.5 rounded-full p-2 transition-transform active:scale-90 ${
                       photo.is_favorite
                         ? 'bg-blush-500 text-white shadow'
-                        : 'bg-black/35 text-white opacity-85 hover:bg-black/60'
+                        : 'bg-black/55 text-white hover:bg-black/70'
                     }`}
                     aria-label="Favori değiştir"
                   >

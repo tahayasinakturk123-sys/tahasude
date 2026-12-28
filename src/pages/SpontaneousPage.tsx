@@ -139,7 +139,13 @@ export const SpontaneousPage: React.FC = () => {
     <div className="space-y-6 animate-fade-up">
       {/* Header & Interactive Decision Wheel Stage */}
       <div className="glass-card relative overflow-hidden p-5 sm:p-8">
-        <div className="pointer-events-none absolute -right-10 -top-10 h-44 w-44 rounded-full bg-lavender-200/50 blur-3xl dark:bg-lavender-500/15" />
+        <div
+          className="pointer-events-none absolute -right-12 -top-12 h-56 w-56"
+          style={{
+            background: 'radial-gradient(circle, rgba(207, 192, 245, 0.3) 0%, transparent 70%)',
+          }}
+          aria-hidden="true"
+        />
         <div className="relative z-10 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-widest text-blush-500 dark:text-blush-300">

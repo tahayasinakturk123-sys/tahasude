@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { dataService } from '../lib/storage';
 import { getTodayIso, getYearFromIso } from '../lib/dateUtils';
 import {
@@ -221,7 +221,7 @@ export const UniverseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         }
         setHasUnsavedChanges(false);
         setRoute(nextRoute);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        window.scrollTo(0, 0);
       };
 
       if (hasUnsavedChanges && !options?.bypassGuard && nextRoute !== route) {
@@ -320,50 +320,84 @@ export const UniverseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     [members, user],
   );
 
-  return (
-    <UniverseContext.Provider
-      value={{
-        loading,
-        mode: dataService.mode,
-        user,
-        couple,
-        members,
-        years,
-        activeYear,
-        route,
-        selectedDate,
-        theme,
-        hasUnsavedChanges,
-        yearTransitionLabel,
-        toasts,
-        confirmState,
-        dataVersion,
-        pinEnabled,
-        pinLocked,
-        canInstallPwa: Boolean(installPrompt),
-        setHasUnsavedChanges,
-        navigate,
-        selectYear,
-        toggleTheme,
-        showToast,
-        dismissToast,
-        requestConfirm,
-        closeConfirm,
-        refreshSession,
-        refreshYears,
-        bumpDataVersion,
-        applySession,
-        switchLocalPartner,
-        lockNow,
-        unlockPin,
-        refreshPinStatus,
-        triggerPwaInstall,
-        getMemberName,
-      }}
-    >
-      {children}
-    </UniverseContext.Provider>
+  const contextValue = useMemo<UniverseContextValue>(
+    () => ({
+      loading,
+      mode: dataService.mode,
+      user,
+      couple,
+      members,
+      years,
+      activeYear,
+      route,
+      selectedDate,
+      theme,
+      hasUnsavedChanges,
+      yearTransitionLabel,
+      toasts,
+      confirmState,
+      dataVersion,
+      pinEnabled,
+      pinLocked,
+      canInstallPwa: Boolean(installPrompt),
+      setHasUnsavedChanges,
+      navigate,
+      selectYear,
+      toggleTheme,
+      showToast,
+      dismissToast,
+      requestConfirm,
+      closeConfirm,
+      refreshSession,
+      refreshYears,
+      bumpDataVersion,
+      applySession,
+      switchLocalPartner,
+      lockNow,
+      unlockPin,
+      refreshPinStatus,
+      triggerPwaInstall,
+      getMemberName,
+    }),
+    [
+      loading,
+      user,
+      couple,
+      members,
+      years,
+      activeYear,
+      route,
+      selectedDate,
+      theme,
+      hasUnsavedChanges,
+      yearTransitionLabel,
+      toasts,
+      confirmState,
+      dataVersion,
+      pinEnabled,
+      pinLocked,
+      installPrompt,
+      navigate,
+      selectYear,
+      toggleTheme,
+      showToast,
+      dismissToast,
+      requestConfirm,
+      closeConfirm,
+      refreshSession,
+      refreshYears,
+      bumpDataVersion,
+      applySession,
+      switchLocalPartner,
+      lockNow,
+      unlockPin,
+      refreshPinStatus,
+      triggerPwaInstall,
+      getMemberName,
+    ],
   );
+
+  return <UniverseContext.Provider value={contextValue}>{children}</UniverseContext.Provider>;
 };
 
 export function useUniverse(): UniverseContextValue {

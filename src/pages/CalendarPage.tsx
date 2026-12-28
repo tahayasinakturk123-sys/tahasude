@@ -382,7 +382,7 @@ export const CalendarPage: React.FC = () => {
                     onClick={() => setPreviewDate(iso)}
                     title={tooltipParts.join(' • ')}
                     aria-label={tooltipParts.join(', ')}
-                    className={`relative flex h-8 items-center justify-center rounded-lg text-xs font-medium transition-all duration-150 hover:scale-110 hover:shadow-sm ${STATUS_STYLE[status].cell} ${
+                    className={`relative flex h-8 items-center justify-center rounded-lg text-xs font-medium transition-transform duration-100 hover:scale-110 active:scale-95 ${STATUS_STYLE[status].cell} ${
                       isToday ? 'ring-2 ring-blush-500 ring-offset-1 dark:ring-offset-night-800' : ''
                     }`}
                   >

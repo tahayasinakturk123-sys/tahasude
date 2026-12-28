@@ -58,9 +58,17 @@ export const PinLockScreen: React.FC = () => {
   const names = members.map((m) => m.display_name).filter(Boolean);
 
   return (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-cream-100/95 p-4 backdrop-blur-2xl dark:bg-night-950/95">
-      <div className="pointer-events-none absolute -left-24 top-10 h-72 w-72 rounded-full bg-blush-200/55 blur-3xl animate-float-slow dark:bg-blush-500/15" />
-      <div className="pointer-events-none absolute -right-24 bottom-10 h-72 w-72 rounded-full bg-lavender-200/55 blur-3xl animate-float-slower dark:bg-lavender-500/15" />
+    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-cream-100/95 p-4 backdrop-blur-md dark:bg-night-950/95">
+      <div
+        className="pointer-events-none absolute -left-24 top-10 h-80 w-80"
+        style={{ background: 'radial-gradient(circle, rgba(242, 191, 209, 0.35) 0%, transparent 70%)' }}
+        aria-hidden="true"
+      />
+      <div
+        className="pointer-events-none absolute -right-24 bottom-10 h-80 w-80"
+        style={{ background: 'radial-gradient(circle, rgba(207, 192, 245, 0.35) 0%, transparent 70%)' }}
+        aria-hidden="true"
+      />
 
       <div
         className={`glass-card relative z-10 w-full max-w-sm p-7 text-center transition-transform ${

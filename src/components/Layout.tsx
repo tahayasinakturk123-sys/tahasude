@@ -77,7 +77,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       <AmbientBackdrop />
 
       {/* Desktop Left Sidebar */}
-      <aside className="sticky top-0 hidden h-screen w-[272px] shrink-0 flex-col border-r border-white/60 bg-white/50 p-4 backdrop-blur-xl dark:border-white/10 dark:bg-night-900/60 lg:flex">
+      <aside className="sticky top-0 hidden h-screen w-[272px] shrink-0 flex-col border-r border-white/60 bg-white/80 p-4 backdrop-blur-md dark:border-white/10 dark:bg-night-900/85 lg:flex">
         <button
           type="button"
           onClick={(e) => {
@@ -161,7 +161,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                 key={item.key}
                 type="button"
                 onClick={() => navigate(item.key)}
-                className={`group flex w-full items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-medium transition-all duration-200 active:scale-[0.98] ${
+                className={`group flex w-full items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-medium transition-colors duration-150 active:scale-[0.98] ${
                   active
                     ? 'bg-gradient-to-r from-blush-200/80 to-lavender-200/75 text-stone-900 shadow-sm dark:from-blush-500/25 dark:to-lavender-500/25 dark:text-white'
                     : 'text-stone-600 hover:translate-x-0.5 hover:bg-white/60 hover:text-stone-900 dark:text-stone-300 dark:hover:bg-white/5 dark:hover:text-white'
@@ -239,7 +239,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       {/* Main Content Area */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Mobile Top Bar (iOS native-feel frosted header with safe-area notch support) */}
-        <header className="sticky top-0 z-30 flex select-none items-center justify-between border-b border-stone-200/50 bg-cream-50/90 px-4 pb-2.5 pt-[max(0.65rem,env(safe-area-inset-top))] backdrop-blur-md dark:border-white/10 dark:bg-night-950/90 lg:hidden">
+        <header className="sticky top-0 z-30 flex select-none items-center justify-between border-b border-stone-200/50 bg-cream-50/95 px-4 pb-2.5 pt-[max(0.65rem,env(safe-area-inset-top))] backdrop-blur-sm dark:border-white/10 dark:bg-night-950/95 lg:hidden">
           <button
             type="button"
             onClick={() => navigate('home')}
@@ -304,7 +304,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       </div>
 
       {/* Mobile Bottom Navigation (iOS frosted tab bar) */}
-      <nav className="fixed bottom-0 left-0 right-0 z-30 flex select-none items-center justify-around border-t border-stone-200/55 bg-cream-50/90 px-2 pb-[max(0.55rem,env(safe-area-inset-bottom))] pt-1.5 backdrop-blur-md dark:border-white/10 dark:bg-night-950/90 lg:hidden">
+      <nav className="fixed bottom-0 left-0 right-0 z-30 flex select-none items-center justify-around border-t border-stone-200/55 bg-cream-50/95 px-2 pb-[max(0.55rem,env(safe-area-inset-bottom))] pt-1.5 backdrop-blur-sm dark:border-white/10 dark:bg-night-950/95 lg:hidden">
         {MOBILE_PRIMARY.map((key) => {
           const item = NAV_ITEMS.find((n) => n.key === key)!;
           const Icon = item.icon;

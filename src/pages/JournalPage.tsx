@@ -617,7 +617,7 @@ export const JournalPage: React.FC = () => {
 
       {/* Shared vs Personal Toggle + Section Tabs */}
       <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-        <div className="inline-flex w-fit shrink-0 rounded-2xl bg-white/60 p-1 shadow-sm backdrop-blur dark:bg-night-800/70">
+        <div className="inline-flex w-fit shrink-0 rounded-2xl bg-white/85 p-1 shadow-sm dark:bg-night-800/85">
           <button
             type="button"
             onClick={() => setVisibility('shared')}
@@ -1294,17 +1294,17 @@ export const JournalPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => handleToggleFavoritePhoto(photo)}
-                      className={`absolute right-2 top-2 rounded-full p-1.5 backdrop-blur transition ${
+                      className={`absolute right-2 top-2 rounded-full p-1.5 transition-transform active:scale-90 ${
                         photo.is_favorite
                           ? 'bg-blush-500 text-white'
-                          : 'bg-black/35 text-white/90 hover:bg-black/55'
+                          : 'bg-black/55 text-white/95 hover:bg-black/70'
                       }`}
                       aria-label="Favori yap"
                     >
                       <Heart className={`h-3.5 w-3.5 ${photo.is_favorite ? 'fill-current' : ''}`} />
                     </button>
                     {getMemberName(photo.uploaded_by) && (
-                      <span className="pointer-events-none absolute left-2 top-2 rounded-full bg-black/45 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur">
+                      <span className="pointer-events-none absolute left-2 top-2 rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-semibold text-white">
                         {getMemberName(photo.uploaded_by)}
                       </span>
                     )}

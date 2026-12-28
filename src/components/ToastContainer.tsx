@@ -30,7 +30,7 @@ export const ToastContainer: React.FC = () => {
         return (
           <div
             key={toast.id}
-            className={`pointer-events-auto animate-toast-pop flex items-center gap-3 rounded-2xl border px-4 py-3 text-sm font-medium shadow-soft backdrop-blur-xl ${toneClasses}`}
+            className={`pointer-events-auto animate-toast-pop flex items-center gap-3 rounded-2xl border px-4 py-3 text-sm font-medium shadow-soft backdrop-blur-sm ${toneClasses}`}
           >
             <Icon
               className={`h-4 w-4 shrink-0 text-blush-500 dark:text-blush-300 ${
