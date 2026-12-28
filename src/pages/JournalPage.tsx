@@ -33,6 +33,7 @@ import { processImageFile } from '../lib/imageUtils';
 import { triggerFloatingHearts } from '../lib/confetti';
 import { ACTIVITY_RATINGS, getActivityRatingMeta, MOODS, QUICK_EMOJIS, ROMANTIC_SAVE_MESSAGES } from '../lib/constants';
 import { Lightbox } from '../components/Lightbox';
+import { MediaEmbedPlayer } from '../components/MediaEmbedPlayer';
 import type {
   Activity,
   CoupleMember,
@@ -1592,9 +1593,10 @@ export const JournalPage: React.FC = () => {
                 <input
                   value={detailDraft.song_of_day}
                   onChange={(e) => updatePartnerField(detailMember.user_id, 'song_of_day', e.target.value)}
-                  placeholder="Şarkı adı — Sanatçı"
+                  placeholder="Şarkı adı — Sanatçı veya Spotify/YouTube linki"
                   className="glass-input"
                 />
+                <MediaEmbedPlayer urlOrText={detailDraft.song_of_day} compact />
               </div>
               <div>
                 <label className="mb-1.5 block text-xs font-semibold text-stone-600 dark:text-stone-300">

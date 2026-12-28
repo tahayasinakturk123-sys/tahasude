@@ -1,5 +1,7 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
+  Bell,
+  BellOff,
   Check,
   Cloud,
   Copy,
@@ -8,6 +10,7 @@ import {
   Lock,
   LogOut,
   RotateCcw,
+  Send,
   ShieldCheck,
   Smartphone,
   Unlock,
@@ -16,6 +19,16 @@ import {
 import { useUniverse } from '../context/UniverseContext';
 import { dataService } from '../lib/storage';
 import { disablePinCode, setPinCode } from '../lib/pinLock';
+import {
+  disablePushNotifications,
+  enablePushNotifications,
+  getCurrentPushSubscription,
+  getNotificationPermission,
+  isIosDevice,
+  isPushSupported,
+  isStandaloneMode,
+  sendTestPush,
+} from '../lib/pushNotifications';
 import type { BackupPayload } from '../types';
 
 export const SettingsPage: React.FC = () => {
@@ -37,6 +50,21 @@ export const SettingsPage: React.FC = () => {
 
   const [newPin, setNewPin] = useState('');
   const [confirmPin, setConfirmPin] = useState('');
+
+  // Web Push state
+  const [pushSubscribed, setPushSubscribed] = useState(false);
+  const [pushPermission, setPushPermission] = useState<NotificationPermission | 'unsupported'>(() =>
+    getNotificationPermission(),
+  );
+  const [pushBusy, setPushBusy] = useState(false);
+
+  useEffect(() => {
+    if (mode !== 'supabase') return;
+    getCurrentPushSubscription().then((sub) => {
+      setPushSubscribed(Boolean(sub));
+      setPushPermission(getNotificationPermission());
+    });
+  }, [mode]);
 
   const [name, setName] = useState(couple?.name || 'Bizim Küçük Evrenimiz');
   const [startDate, setStartDate] = useState(() => {
@@ -317,6 +345,126 @@ export const SettingsPage: React.FC = () => {
             </p>
           </div>
         </div>
+      </div>
+
+      {/* Web Push Notifications */}
+      <div className="glass-card space-y-3 p-6">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="flex items-center gap-2 font-display text-2xl font-semibold text-stone-900 dark:text-white">
+            <Bell className="h-5 w-5 text-blush-400" />
+            Telefon Bildirimleri (Web Push)
+          </h2>
+          {mode === 'supabase' && (
+            <span
+              className={`pill-badge ${
+                pushSubscribed && pushPermission === 'granted'
+                  ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-200'
+                  : pushPermission === 'denied'
+                    ? 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-200'
+                    : 'bg-stone-100 text-stone-600 dark:bg-white/10 dark:text-stone-300'
+              }`}
+            >
+              {pushSubscribed && pushPermission === 'granted'
+                ? 'Açık'
+                : pushPermission === 'denied'
+                  ? 'İzin Engelli'
+                  : 'Kapalı'}
+            </span>
+          )}
+        </div>
+
+        <p className="text-xs leading-relaxed text-stone-500 dark:text-stone-400">
+          Site kapalıyken bile sevgiliniz &ldquo;Seni düşündüm&rdquo; gönderdiğinde veya günün sorusunu yanıtladığında telefonunuza anlık bildirim düşer.
+        </p>
+
+        {mode === 'supabase' ? (
+          <>
+            <div className="flex flex-wrap gap-2">
+              {pushSubscribed && pushPermission === 'granted' ? (
+                <>
+                  <button
+                    type="button"
+                    disabled={pushBusy}
+                    onClick={async () => {
+                      setPushBusy(true);
+                      try {
+                        const res = await sendTestPush(couple.id);
+                        if (res.sent > 0) {
+                          showToast('Test bildirimi gönderildi! Telefonuna düşmesini bekle ✨', 'romantic');
+                        } else {
+                          showToast('Kayıtlı cihaz bulunamadı. Bildirimi kapatıp yeniden açmayı dene.', 'info');
+                        }
+                      } catch (err) {
+                        showToast(err instanceof Error ? err.message : 'Test gönderilemedi.', 'error');
+                      } finally {
+                        setPushBusy(false);
+                      }
+                    }}
+                    className="btn-primary text-xs"
+                  >
+                    <Send className="h-3.5 w-3.5" /> Test Bildirimi Gönder
+                  </button>
+                  <button
+                    type="button"
+                    disabled={pushBusy}
+                    onClick={async () => {
+                      setPushBusy(true);
+                      try {
+                        await disablePushNotifications();
+                        setPushSubscribed(false);
+                        setPushPermission(getNotificationPermission());
+                        showToast('Bu cihazda bildirimler kapatıldı.', 'info');
+                      } finally {
+                        setPushBusy(false);
+                      }
+                    }}
+                    className="btn-secondary text-xs"
+                  >
+                    <BellOff className="h-3.5 w-3.5" /> Bildirimleri Kapat
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  disabled={pushBusy}
+                  onClick={async () => {
+                    setPushBusy(true);
+                    try {
+                      await enablePushNotifications(couple.id);
+                      setPushSubscribed(true);
+                      setPushPermission(getNotificationPermission());
+                      showToast('Telefon bildirimleri açıldı! 💕', 'romantic');
+                    } catch (err) {
+                      setPushPermission(getNotificationPermission());
+                      showToast(err instanceof Error ? err.message : 'Bildirim açılamadı.', 'error');
+                    } finally {
+                      setPushBusy(false);
+                    }
+                  }}
+                  className="btn-primary text-xs"
+                >
+                  <Bell className="h-3.5 w-3.5" />
+                  {pushBusy ? 'Açılıyor...' : 'Bu Cihazda Bildirimleri Aç'}
+                </button>
+              )}
+            </div>
+
+            {isIosDevice() && !isStandaloneMode() && (
+              <p className="rounded-2xl bg-blush-50/75 px-3.5 py-2.5 text-[11px] text-stone-600 dark:bg-white/5 dark:text-stone-300">
+                <strong>iPhone notu:</strong> Bildirimlerin gelmesi için Safari&rsquo;de <em>Paylaş → Ana Ekrana Ekle</em> yapıp uygulamayı ana ekrandan açtıktan sonra bu butona basın.
+              </p>
+            )}
+            {!isPushSupported() && !isIosDevice() && (
+              <p className="text-[11px] text-stone-400">
+                Bu tarayıcı Web Push bildirimlerini desteklemiyor. Güncel Chrome, Edge veya Safari kullanın.
+              </p>
+            )}
+          </>
+        ) : (
+          <p className="text-xs text-stone-400">
+            Telefon bildirimleri yalnızca bulut (Supabase) modunda çalışır.
+          </p>
+        )}
       </div>
 
       {/* Backup & Appearance */}

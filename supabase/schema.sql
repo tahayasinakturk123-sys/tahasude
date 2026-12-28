@@ -451,6 +451,57 @@ BEGIN
 END $$;
 
 -- ----------------------------------------------------------------------------
+-- 12C. WEB PUSH NOTIFICATIONS (VAPID config + per-device subscriptions)
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.push_config (
+  id TEXT PRIMARY KEY,
+  public_key TEXT NOT NULL,
+  private_key TEXT NOT NULL,
+  subject TEXT NOT NULL DEFAULT 'mailto:taha@tahasude.app',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+ALTER TABLE public.push_config ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.push_config FROM PUBLIC, anon, authenticated;
+CREATE POLICY "push_config_deny_all" ON public.push_config
+  FOR ALL TO authenticated USING (false) WITH CHECK (false);
+
+CREATE TABLE IF NOT EXISTS public.push_subscriptions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  couple_id UUID NOT NULL REFERENCES public.couples(id) ON DELETE CASCADE,
+  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  endpoint TEXT NOT NULL,
+  p256dh TEXT NOT NULL,
+  auth TEXT NOT NULL,
+  user_agent TEXT NOT NULL DEFAULT '',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (user_id, endpoint)
+);
+
+CREATE INDEX IF NOT EXISTS idx_push_subscriptions_couple_user
+  ON public.push_subscriptions (couple_id, user_id);
+
+ALTER TABLE public.push_subscriptions ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "push_subscriptions_select_own" ON public.push_subscriptions
+  FOR SELECT TO authenticated
+  USING (public.is_couple_member(couple_id) AND user_id = (SELECT auth.uid()));
+
+CREATE POLICY "push_subscriptions_insert_own" ON public.push_subscriptions
+  FOR INSERT TO authenticated
+  WITH CHECK (public.is_couple_member(couple_id) AND user_id = (SELECT auth.uid()));
+
+CREATE POLICY "push_subscriptions_update_own" ON public.push_subscriptions
+  FOR UPDATE TO authenticated
+  USING (public.is_couple_member(couple_id) AND user_id = (SELECT auth.uid()))
+  WITH CHECK (public.is_couple_member(couple_id) AND user_id = (SELECT auth.uid()));
+
+CREATE POLICY "push_subscriptions_delete_own" ON public.push_subscriptions
+  FOR DELETE TO authenticated
+  USING (public.is_couple_member(couple_id) AND user_id = (SELECT auth.uid()));
+
+-- ----------------------------------------------------------------------------
 -- 13. ROW LEVEL SECURITY POLICIES
 -- ----------------------------------------------------------------------------
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;

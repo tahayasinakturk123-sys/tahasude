@@ -1,11 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ChevronDown, ChevronUp, Heart, MessageSquarePlus, Send, Trash2 } from 'lucide-react';
+import { Bell, ChevronDown, ChevronUp, Heart, MessageSquarePlus, Send, Trash2 } from 'lucide-react';
 import { useUniverse } from '../context/UniverseContext';
 import { dataService } from '../lib/storage';
 import { supabase } from '../lib/supabase';
 import { NUDGE_OPTIONS } from '../lib/constants';
 import { formatRelativeTurkish, trDative } from '../lib/dateUtils';
 import { triggerFloatingHearts } from '../lib/confetti';
+import { getNotificationPermission, isPushSupported, sendPartnerPush } from '../lib/pushNotifications';
 import type { LoveNudge, LoveNudgeKind } from '../types';
 
 const PAST_TEXT_BY_KIND = new Map<string, string>(
@@ -13,7 +14,7 @@ const PAST_TEXT_BY_KIND = new Map<string, string>(
 );
 
 export const LoveNudgeCard: React.FC = () => {
-  const { user, couple, members, mode, dataVersion, getMemberName, showToast } = useUniverse();
+  const { user, couple, members, mode, dataVersion, getMemberName, showToast, navigate } = useUniverse();
 
   const [nudges, setNudges] = useState<LoveNudge[]>([]);
   const [noteOpen, setNoteOpen] = useState(false);
@@ -116,6 +117,15 @@ export const LoveNudgeCard: React.FC = () => {
       setNoteOpen(false);
       triggerFloatingHearts(event.clientX, event.clientY);
       showToast(`${trDative(partnerName)} "${opt.label}" izi bırakıldı ${opt.emoji}`, 'romantic');
+      if (mode === 'supabase') {
+        const sender = user.display_name || 'Sevgilin';
+        const noteSuffix = saved.note ? ` — "${saved.note}"` : '';
+        void sendPartnerPush(couple.id, {
+          title: `${sender} ${opt.emoji}`,
+          body: `${sender} az önce ${opt.pastText}${noteSuffix}`,
+          tag: 'tahasude-nudge',
+        });
+      }
     } catch {
       showToast('Dokunuş gönderilemedi, lütfen tekrar dene.', 'error');
     } finally {
@@ -195,15 +205,29 @@ export const LoveNudgeCard: React.FC = () => {
       </div>
 
       {/* Expandable Mini Note & Recent History Controls */}
-      <div className="mt-2.5 flex items-center justify-between gap-2 text-xs text-stone-500 dark:text-stone-400">
-        <button
-          type="button"
-          onClick={() => setNoteOpen((v) => !v)}
-          className="inline-flex items-center gap-1 rounded-full px-2 py-1 transition hover:bg-blush-50 hover:text-blush-500 dark:hover:bg-white/5 dark:hover:text-blush-300"
-        >
-          <MessageSquarePlus className="h-3.5 w-3.5" />
-          <span>{noteOpen ? 'Notu gizle' : '+ Küçük not ekle'}</span>
-        </button>
+      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-stone-500 dark:text-stone-400">
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => setNoteOpen((v) => !v)}
+            className="inline-flex items-center gap-1 rounded-full px-2 py-1 transition hover:bg-blush-50 hover:text-blush-500 dark:hover:bg-white/5 dark:hover:text-blush-300"
+          >
+            <MessageSquarePlus className="h-3.5 w-3.5" />
+            <span>{noteOpen ? 'Notu gizle' : '+ Küçük not ekle'}</span>
+          </button>
+
+          {mode === 'supabase' && isPushSupported() && getNotificationPermission() === 'default' && (
+            <button
+              type="button"
+              onClick={() => navigate('settings')}
+              className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-lavender-500 transition hover:bg-lavender-50 dark:text-lavender-300 dark:hover:bg-white/5"
+              title="Telefon bildirimlerini aç"
+            >
+              <Bell className="h-3 w-3" />
+              <span>Bildirim aç</span>
+            </button>
+          )}
+        </div>
 
         {nudges.length > 0 && (
           <button

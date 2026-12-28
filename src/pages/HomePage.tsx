@@ -32,6 +32,7 @@ import {
 } from '../lib/dateUtils';
 import { triggerFloatingHearts, triggerSparkleBurst } from '../lib/confetti';
 import { MOODS, ROMANTIC_SAVE_MESSAGES } from '../lib/constants';
+import { AnniversaryBanner } from '../components/AnniversaryBanner';
 import { LoveNudgeCard } from '../components/LoveNudgeCard';
 import type { DailyMemory, MemoryPhoto } from '../types';
 
@@ -274,6 +275,9 @@ export const HomePage: React.FC = () => {
         </div>
       </button>
       </div>
+
+      {/* Automatic 20th Monthly / Yearly Anniversary Celebration */}
+      <AnniversaryBanner />
 
       {/* Two-Phone Live Touch Card */}
       <LoveNudgeCard />

@@ -21,6 +21,8 @@ import { dataService } from '../lib/storage';
 import { COUNTDOWN_CATEGORIES, SPECIAL_QUESTIONS_POOL } from '../lib/constants';
 import { addDaysIso, computeCountdown, daysUntilDate, formatShortDate, getTodayIso, parseIsoDate } from '../lib/dateUtils';
 import { triggerFloatingHearts, triggerSparkleBurst } from '../lib/confetti';
+import { sendPartnerPush } from '../lib/pushNotifications';
+import { MediaEmbedPlayer } from '../components/MediaEmbedPlayer';
 import type { CountdownItem, FutureLetter, QuestionAnswer, SongItem } from '../types';
 
 type ExtraTab = 'questions' | 'answers' | 'countdowns' | 'songs' | 'letters';
@@ -48,7 +50,7 @@ function getPartnerBadgeClass(name: string): string {
 }
 
 export const ExtrasPage: React.FC = () => {
-  const { couple, members, user, dataVersion, bumpDataVersion, showToast, requestConfirm, getMemberName } = useUniverse();
+  const { couple, members, user, mode, dataVersion, bumpDataVersion, showToast, requestConfirm, getMemberName } = useUniverse();
 
   const [tab, setTab] = useState<ExtraTab>(() => {
     const saved = sessionStorage.getItem('olu_extras_tab') as ExtraTab | null;
@@ -234,6 +236,13 @@ export const ExtrasPage: React.FC = () => {
         `${user?.display_name || 'Sen'} olarak cevabın ${editingAnswerId ? 'güncellendi' : 'kaydedildi'} 💕`,
         'romantic',
       );
+      if (mode === 'supabase' && !editingAnswerId) {
+        void sendPartnerPush(couple.id, {
+          title: `${user?.display_name || 'Sevgilin'} günün sorusunu yanıtladı 💌`,
+          body: `"${currentQuestion.slice(0, 70)}"`,
+          tag: 'tahasude-question',
+        });
+      }
     } catch {
       showToast('Cevap kaydedilemedi, lütfen tekrar dene.', 'error');
     } finally {
@@ -832,6 +841,7 @@ export const ExtrasPage: React.FC = () => {
                     </h3>
                     <p className="text-xs font-medium text-lavender-500 dark:text-lavender-300">{song.artist}</p>
                     {song.story && <p className="mt-2 text-xs leading-relaxed text-stone-600 dark:text-stone-300">{song.story}</p>}
+                    {song.external_url && <MediaEmbedPlayer urlOrText={song.external_url} compact />}
                     <div className="mt-3 flex items-center justify-between text-[11px] text-stone-400">
                       <span>Ekleyen: {song.added_by_name}</span>
                       <div className="flex items-center gap-2">

@@ -3,6 +3,7 @@ import { CheckCircle2, Circle, Dices, Plus, Sparkles, Trash2 } from 'lucide-reac
 import { useUniverse } from '../context/UniverseContext';
 import { dataService } from '../lib/storage';
 import { SPONTANEOUS_IDEAS } from '../lib/constants';
+import { DecisionWheel, type WheelSliceItem } from '../components/DecisionWheel';
 import type { SpontaneousActivity } from '../types';
 
 export const SpontaneousPage: React.FC = () => {
@@ -13,7 +14,9 @@ export const SpontaneousPage: React.FC = () => {
   const [category, setCategory] = useState('Genel');
   const [notes, setNotes] = useState('');
   const [rolling, setRolling] = useState(false);
+  const [wheelOpen, setWheelOpen] = useState(true);
   const [suggested, setSuggested] = useState<SpontaneousActivity | null>(null);
+  const [wheelSampleWinner, setWheelSampleWinner] = useState<WheelSliceItem | null>(null);
 
   useEffect(() => {
     if (!couple) return;
@@ -107,54 +110,125 @@ export const SpontaneousPage: React.FC = () => {
     });
   };
 
+  const wheelSourceItems: WheelSliceItem[] = pendingItems.length >= 2
+    ? pendingItems.map((i) => ({ id: i.id, label: i.title, category: i.category }))
+    : items.length >= 2
+      ? items.map((i) => ({ id: i.id, label: i.title, category: i.category }))
+      : SPONTANEOUS_IDEAS.slice(0, 6).map((idea, idx) => ({
+          id: `sample-${idx}`,
+          label: idea.title,
+          category: idea.category,
+        }));
+
+  const isSampleWheel = pendingItems.length < 2 && items.length < 2;
+
+  const handleWheelWinner = (winner: WheelSliceItem) => {
+    const matched = items.find((i) => i.id === winner.id);
+    if (matched) {
+      setWheelSampleWinner(null);
+      setSuggested(matched);
+      showToast(`Çark seçti: ${matched.title} 🎉`, 'romantic');
+    } else {
+      setSuggested(null);
+      setWheelSampleWinner(winner);
+      showToast(`Öneri çıktı: ${winner.label} 🎉`, 'romantic');
+    }
+  };
+
   return (
     <div className="space-y-6 animate-fade-up">
-      {/* Header & Random Suggestion Stage */}
-      <div className="glass-card relative overflow-hidden p-6 sm:p-8">
+      {/* Header & Interactive Decision Wheel Stage */}
+      <div className="glass-card relative overflow-hidden p-5 sm:p-8">
         <div className="pointer-events-none absolute -right-10 -top-10 h-44 w-44 rounded-full bg-lavender-200/50 blur-3xl dark:bg-lavender-500/15" />
-        <div className="relative z-10 flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+        <div className="relative z-10 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-widest text-blush-500 dark:text-blush-300">
               Spontane Aktiviteler
             </p>
-            <h1 className="font-display text-4xl font-semibold text-stone-900 dark:text-white">
+            <h1 className="font-display text-3xl font-semibold text-stone-900 dark:text-white sm:text-4xl">
               Birlikte Yapılacaklar
             </h1>
             <p className="mt-1.5 text-sm text-stone-600 dark:text-stone-300">
-              &ldquo;Bugün ne yapsak?&rdquo; dediğinizde küçük bir şans çarkı çevirin.
+              &ldquo;Bugün ne yapsak?&rdquo; dediğinizde karar çarkını çevirin.
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={handleRollRandom}
-            disabled={rolling}
-            className="btn-primary shrink-0 px-6 py-3.5 text-sm"
-          >
-            <Dices className={`h-5 w-5 ${rolling ? 'animate-spin' : ''}`} />
-            {rolling ? 'Seçiliyor...' : 'Rastgele Aktivite Öner'}
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setWheelOpen((v) => !v)}
+              className="btn-secondary shrink-0 px-4 py-2.5 text-xs"
+            >
+              {wheelOpen ? 'Çarkı Gizle' : 'Karar Çarkını Aç 🎡'}
+            </button>
+            <button
+              type="button"
+              onClick={handleRollRandom}
+              disabled={rolling}
+              className="btn-primary shrink-0 px-5 py-2.5 text-xs sm:text-sm"
+            >
+              <Dices className={`h-4 w-4 ${rolling ? 'animate-spin' : ''}`} />
+              {rolling ? 'Seçiliyor...' : 'Hızlı Öneri'}
+            </button>
+          </div>
         </div>
 
-        {suggested && (
-          <div className="relative z-10 mt-6 animate-fade-up rounded-3xl border border-blush-200 bg-gradient-to-r from-blush-50/90 via-white/85 to-lavender-50/90 p-5 text-center shadow-sm dark:border-white/10 dark:from-night-900/90 dark:to-night-800/90">
+        {wheelOpen && (
+          <div className="animate-tab-enter relative z-10 mt-6 flex flex-col items-center">
+            {isSampleWheel && (
+              <p className="mb-3 rounded-full bg-white/75 px-3.5 py-1 text-[11px] font-medium text-stone-500 dark:bg-white/10 dark:text-stone-300">
+                Şimdilik hazır fikirlerle döner — kendi fikirlerinizi ekledikçe çark güncellenir ✨
+              </p>
+            )}
+            <DecisionWheel items={wheelSourceItems} onWinner={handleWheelWinner} />
+          </div>
+        )}
+
+        {(suggested || wheelSampleWinner) && (
+          <div className="relative z-10 mt-6 animate-card-enter rounded-3xl border border-blush-200 bg-gradient-to-r from-blush-50/90 via-white/85 to-lavender-50/90 p-5 text-center shadow-sm dark:border-white/10 dark:from-night-900/90 dark:to-night-800/90">
             <span className="pill-badge bg-lavender-100 text-lavender-500 dark:bg-lavender-500/20 dark:text-lavender-200">
-              ✨ Bugünkü Önerimiz • {suggested.category}
+              ✨ Çarkın Seçimi • {suggested ? suggested.category : wheelSampleWinner?.category || 'Fikir'}
             </span>
             <h2 className="mt-2 font-display text-3xl font-bold text-stone-900 dark:text-white sm:text-4xl">
-              {suggested.title}
+              {suggested ? suggested.title : wheelSampleWinner?.label}
             </h2>
-            {suggested.notes && (
+            {suggested?.notes && (
               <p className="mt-1 text-sm text-stone-600 dark:text-stone-300">{suggested.notes}</p>
             )}
             <div className="mt-4 flex flex-wrap justify-center gap-2">
-              <button type="button" onClick={handleRollRandom} className="btn-secondary text-xs">
+              <button
+                type="button"
+                onClick={() => {
+                  setWheelSampleWinner(null);
+                  handleRollRandom();
+                }}
+                className="btn-secondary text-xs"
+              >
                 Başka Öner
               </button>
-              <button type="button" onClick={() => handleToggle(suggested)} className="btn-primary text-xs">
-                <CheckCircle2 className="h-4 w-4" />
-                {suggested.is_done ? 'Yeniden Planla' : 'Yaptık!'}
-              </button>
+              {suggested ? (
+                <button type="button" onClick={() => handleToggle(suggested)} className="btn-primary text-xs">
+                  <CheckCircle2 className="h-4 w-4" />
+                  {suggested.is_done ? 'Yeniden Planla' : 'Yaptık!'}
+                </button>
+              ) : (
+                wheelSampleWinner && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await handleQuickIdea({
+                        title: wheelSampleWinner.label,
+                        category: wheelSampleWinner.category || 'Genel',
+                      });
+                      setWheelSampleWinner(null);
+                    }}
+                    className="btn-primary text-xs"
+                  >
+                    <Plus className="h-4 w-4" />
+                    Listemize Ekle
+                  </button>
+                )
+              )}
             </div>
           </div>
         )}
