@@ -68,6 +68,7 @@ interface UniverseContextValue {
   unlockPin: () => void;
   refreshPinStatus: () => void;
   triggerPwaInstall: () => Promise<boolean>;
+  getMemberName: (userId?: string | null, fallback?: string) => string;
 }
 
 const UniverseContext = createContext<UniverseContextValue | null>(null);
@@ -306,6 +307,17 @@ export const UniverseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     return res.outcome === 'accepted';
   }, [installPrompt]);
 
+  const getMemberName = useCallback(
+    (userId?: string | null, fallback = ''): string => {
+      if (!userId) return fallback;
+      const found = members.find((m) => m.user_id === userId);
+      if (found) return found.display_name;
+      if (user?.id === userId) return user.display_name;
+      return fallback;
+    },
+    [members, user],
+  );
+
   return (
     <UniverseContext.Provider
       value={{
@@ -344,6 +356,7 @@ export const UniverseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         unlockPin,
         refreshPinStatus,
         triggerPwaInstall,
+        getMemberName,
       }}
     >
       {children}

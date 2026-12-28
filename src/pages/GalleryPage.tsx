@@ -39,6 +39,7 @@ export const GalleryPage: React.FC = () => {
     refreshYears,
     navigate,
     showToast,
+    getMemberName,
   } = useUniverse();
 
   const [photos, setPhotos] = useState<MemoryPhoto[]>([]);
@@ -482,6 +483,11 @@ export const GalleryPage: React.FC = () => {
                         >
                           <Heart className={`h-3 w-3 ${photo.is_favorite ? 'fill-current' : ''}`} />
                         </button>
+                        {getMemberName(photo.uploaded_by) && (
+                          <span className="pointer-events-none absolute left-1.5 top-1.5 rounded-full bg-black/45 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur">
+                            {getMemberName(photo.uploaded_by)}
+                          </span>
+                        )}
                         {photo.caption && (
                           <div className="pointer-events-none absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-black/70 to-transparent px-2 pb-1.5 pt-5 text-[10px] text-white">
                             {photo.caption}
@@ -532,6 +538,7 @@ export const GalleryPage: React.FC = () => {
                     )}
                     <p className="text-[11px] text-stone-500 dark:text-stone-400">
                       {formatShortDate(photo.memory_date)}
+                      {getMemberName(photo.uploaded_by) ? ` • ${getMemberName(photo.uploaded_by)}` : ''}
                     </p>
                   </div>
                   <button
@@ -581,6 +588,7 @@ export const GalleryPage: React.FC = () => {
           onUpdateCaption={handleUpdateCaption}
           onDelete={handleDelete}
           onGoToDate={(date) => navigate('journal', { date })}
+          getUploaderName={(uid) => getMemberName(uid)}
         />
       )}
     </div>

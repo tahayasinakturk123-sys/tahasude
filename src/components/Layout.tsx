@@ -11,17 +11,18 @@ import {
   Home,
   Images,
   Lock,
+  LogOut,
   Menu,
   Moon,
   Settings,
   Sparkles,
   Sun,
   Target,
-  Users,
   Wand2,
   X,
 } from 'lucide-react';
 import { useUniverse } from '../context/UniverseContext';
+import { dataService } from '../lib/storage';
 import type { RouteKey } from '../types';
 
 interface NavItem {
@@ -50,7 +51,6 @@ const MOBILE_PRIMARY: RouteKey[] = ['home', 'journal', 'filmstrip', 'calendar'];
 
 export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const {
-    mode,
     user,
     members,
     years,
@@ -62,7 +62,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
     navigate,
     selectYear,
     toggleTheme,
-    switchLocalPartner,
+    refreshSession,
     lockNow,
   } = useUniverse();
 
@@ -170,30 +170,36 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
           })}
         </nav>
 
-        {/* Bottom controls: Partner switcher (local) + Dark mode */}
+        {/* Bottom controls: Signed-in badge + Dark mode + Lock */}
         <div className="mt-4 space-y-2 border-t border-stone-200/60 pt-3 dark:border-white/10">
-          {mode === 'local' && members.length >= 2 && (
-            <div className="rounded-2xl bg-white/60 p-2 dark:bg-night-800/70">
-              <div className="mb-1.5 flex items-center gap-1.5 px-1 text-[11px] font-medium text-stone-500 dark:text-stone-400">
-                <Users className="h-3 w-3" />
-                Aktif Yazar (Hızlı Geçiş)
+          {user && (
+            <div className="flex items-center justify-between gap-2 rounded-2xl bg-white/65 px-3 py-2 dark:bg-night-800/70">
+              <div className="flex min-w-0 items-center gap-2">
+                <span
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl text-xs font-bold text-white"
+                  style={{ backgroundColor: user.avatar_color || '#B09AE9' }}
+                >
+                  {user.display_name.charAt(0).toUpperCase()}
+                </span>
+                <div className="min-w-0">
+                  <div className="text-[10px] font-medium text-stone-400">Giriş yapan</div>
+                  <div className="truncate text-xs font-semibold text-stone-800 dark:text-stone-100">
+                    {user.display_name}
+                  </div>
+                </div>
               </div>
-              <div className="grid grid-cols-2 gap-1">
-                {members.map((m) => (
-                  <button
-                    key={m.user_id}
-                    type="button"
-                    onClick={() => switchLocalPartner(m.user_id)}
-                    className={`truncate rounded-xl px-2 py-1.5 text-xs font-semibold transition ${
-                      user?.id === m.user_id
-                        ? 'bg-blush-400 text-white shadow-sm'
-                        : 'text-stone-600 hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-white/10'
-                    }`}
-                  >
-                    {m.display_name}
-                  </button>
-                ))}
-              </div>
+              <button
+                type="button"
+                onClick={async () => {
+                  await dataService.signOut();
+                  await refreshSession();
+                }}
+                className="rounded-xl p-1.5 text-stone-400 transition hover:bg-rose-50 hover:text-rose-500 dark:hover:bg-rose-500/15"
+                title="Çıkış Yap"
+                aria-label="Çıkış Yap"
+              >
+                <LogOut className="h-4 w-4" />
+              </button>
             </div>
           )}
 
@@ -405,30 +411,36 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
               </div>
             </div>
 
-            {mode === 'local' && members.length >= 2 && (
-              <div className="mt-4 rounded-2xl bg-stone-100/80 p-3 dark:bg-white/5">
-                <p className="mb-2 text-xs font-medium text-stone-500 dark:text-stone-400">
-                  Aktif Yazar Değiştir
-                </p>
-                <div className="grid grid-cols-2 gap-2">
-                  {members.map((m) => (
-                    <button
-                      key={m.user_id}
-                      type="button"
-                      onClick={() => {
-                        switchLocalPartner(m.user_id);
-                        setMobileMenuOpen(false);
-                      }}
-                      className={`rounded-xl py-2 text-xs font-semibold ${
-                        user?.id === m.user_id
-                          ? 'bg-blush-400 text-white'
-                          : 'bg-white text-stone-700 dark:bg-night-800 dark:text-stone-200'
-                      }`}
-                    >
-                      {m.display_name}
-                    </button>
-                  ))}
+            {user && (
+              <div className="mt-4 flex items-center justify-between gap-2 rounded-2xl bg-stone-100/80 p-3 dark:bg-white/5">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <span
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-xs font-bold text-white"
+                    style={{ backgroundColor: user.avatar_color || '#B09AE9' }}
+                  >
+                    {user.display_name.charAt(0).toUpperCase()}
+                  </span>
+                  <div className="min-w-0">
+                    <div className="text-[10px] font-medium text-stone-500 dark:text-stone-400">
+                      Giriş yapan hesap
+                    </div>
+                    <div className="truncate text-xs font-semibold text-stone-800 dark:text-stone-100">
+                      {user.display_name}
+                    </div>
+                  </div>
                 </div>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    setMobileMenuOpen(false);
+                    await dataService.signOut();
+                    await refreshSession();
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-1.5 text-xs font-semibold text-rose-500 shadow-sm dark:bg-night-800 dark:text-rose-300"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  Çıkış
+                </button>
               </div>
             )}
           </div>

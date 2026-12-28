@@ -22,6 +22,7 @@ interface LightboxProps {
   onUpdateCaption?: (photo: MemoryPhoto, caption: string) => Promise<void>;
   onDelete?: (photo: MemoryPhoto) => Promise<void>;
   onGoToDate?: (date: string) => void;
+  getUploaderName?: (userId?: string | null) => string;
 }
 
 export const Lightbox: React.FC<LightboxProps> = ({
@@ -33,6 +34,7 @@ export const Lightbox: React.FC<LightboxProps> = ({
   onUpdateCaption,
   onDelete,
   onGoToDate,
+  getUploaderName,
 }) => {
   const [index, setIndex] = useState(Math.min(Math.max(0, initialIndex), Math.max(0, photos.length - 1)));
   const [playing, setPlaying] = useState(startSlideshow);
@@ -89,6 +91,11 @@ export const Lightbox: React.FC<LightboxProps> = ({
             {index + 1} / {photos.length}
           </span>
           <span className="hidden sm:inline">{formatTurkishDate(current.memory_date)}</span>
+          {getUploaderName && getUploaderName(current.uploaded_by) && (
+            <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-semibold text-blush-200">
+              Ekleyen: {getUploaderName(current.uploaded_by)}
+            </span>
+          )}
         </div>
 
         <div className="flex items-center gap-1.5 sm:gap-2">

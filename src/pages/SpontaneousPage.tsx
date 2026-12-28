@@ -6,7 +6,7 @@ import { SPONTANEOUS_IDEAS } from '../lib/constants';
 import type { SpontaneousActivity } from '../types';
 
 export const SpontaneousPage: React.FC = () => {
-  const { couple, dataVersion, bumpDataVersion, showToast, requestConfirm } = useUniverse();
+  const { couple, dataVersion, bumpDataVersion, showToast, requestConfirm, getMemberName } = useUniverse();
 
   const [items, setItems] = useState<SpontaneousActivity[]>([]);
   const [title, setTitle] = useState('');
@@ -229,6 +229,7 @@ export const SpontaneousPage: React.FC = () => {
                     <div className="text-[11px] text-stone-500 dark:text-stone-400">
                       {item.category}
                       {item.notes ? ` • ${item.notes}` : ''}
+                      {getMemberName(item.created_by) ? ` • ${getMemberName(item.created_by)}` : ''}
                     </div>
                   </div>
                   <button

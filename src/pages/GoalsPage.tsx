@@ -18,7 +18,7 @@ import { triggerConfetti } from '../lib/confetti';
 import type { GoalCategory, GoalPriority, GoalStatus, YearlyGoal } from '../types';
 
 export const GoalsPage: React.FC = () => {
-  const { couple, activeYear, dataVersion, bumpDataVersion, showToast, requestConfirm } = useUniverse();
+  const { couple, activeYear, dataVersion, bumpDataVersion, showToast, requestConfirm, getMemberName } = useUniverse();
 
   const [goals, setGoals] = useState<YearlyGoal[]>([]);
   const [statusFilter, setStatusFilter] = useState<'all' | GoalStatus>('all');
@@ -310,6 +310,11 @@ export const GoalsPage: React.FC = () => {
                   {goal.target_date && !isDone && (
                     <p className="mt-2 inline-flex items-center gap-1 text-xs text-stone-500 dark:text-stone-400">
                       <Clock className="h-3 w-3" /> Hedef: {formatShortDate(goal.target_date)}
+                    </p>
+                  )}
+                  {getMemberName(goal.created_by) && (
+                    <p className="mt-1.5 text-[11px] font-medium text-lavender-500 dark:text-lavender-300">
+                      Ekleyen: {getMemberName(goal.created_by)}
                     </p>
                   )}
 

@@ -52,7 +52,7 @@ function hasNoteText(m?: DailyMemory): boolean {
 }
 
 export const CalendarPage: React.FC = () => {
-  const { couple, members, activeYear, dataVersion, navigate } = useUniverse();
+  const { couple, members, activeYear, dataVersion, navigate, getMemberName } = useUniverse();
 
   const [memories, setMemories] = useState<DailyMemory[]>([]);
   const [activities, setActivities] = useState<Activity[]>([]);
@@ -486,6 +486,11 @@ export const CalendarPage: React.FC = () => {
                             {act.location && (
                               <p className="mt-0.5 text-[11px] text-amber-800/80 dark:text-amber-200/80">
                                 📍 {act.location}
+                              </p>
+                            )}
+                            {getMemberName(act.author_id) && (
+                              <p className="mt-0.5 text-[10px] font-semibold text-amber-900/70 dark:text-amber-200/80">
+                                Ekleyen: {getMemberName(act.author_id)}
                               </p>
                             )}
                             {act.review && (

@@ -107,7 +107,6 @@ function hasAnyContent(d: DraftFields): boolean {
 
 export const JournalPage: React.FC = () => {
   const {
-    mode,
     couple,
     user,
     members,
@@ -120,6 +119,7 @@ export const JournalPage: React.FC = () => {
     requestConfirm,
     bumpDataVersion,
     dataVersion,
+    getMemberName,
   } = useUniverse();
 
   const [visibility, setVisibility] = useState<MemoryVisibility>('shared');
@@ -127,24 +127,30 @@ export const JournalPage: React.FC = () => {
   const [turnDir, setTurnDir] = useState<'next' | 'prev'>('next');
   const [loading, setLoading] = useState(true);
 
-  // Dual partner records & drafts (keyed by member.user_id)
+  // Always place the currently logged-in user first (editable), partner second (read-only)
   const partnerList = useMemo<CoupleMember[]>(() => {
-    if (members.length >= 2) return members.slice(0, 2);
-    if (members.length === 1) {
-      return [
-        members[0],
-        {
-          couple_id: couple?.id || 'pending',
-          user_id: '__partner_pending__',
-          role: 'partner',
-          display_name: members[0].display_name === 'Asude' ? 'Taha' : 'Asude',
-          avatar_color: '#E593B0',
-          joined_at: new Date().toISOString(),
-        },
-      ];
-    }
-    return [];
-  }, [members, couple?.id]);
+    const base =
+      members.length >= 2
+        ? members.slice(0, 2)
+        : members.length === 1
+          ? [
+              members[0],
+              {
+                couple_id: couple?.id || 'pending',
+                user_id: '__partner_pending__',
+                role: 'partner' as const,
+                display_name: members[0].display_name === 'Asude' ? 'Taha' : 'Asude',
+                avatar_color: '#E593B0',
+                joined_at: new Date().toISOString(),
+              },
+            ]
+          : [];
+    return [...base].sort((a, b) => {
+      if (a.user_id === user?.id) return -1;
+      if (b.user_id === user?.id) return 1;
+      return 0;
+    });
+  }, [members, couple?.id, user?.id]);
 
   const [sharedRecords, setSharedRecords] = useState<Record<string, DailyMemory | null>>({});
   const [sharedDrafts, setSharedDrafts] = useState<Record<string, DraftFields>>({});
@@ -152,8 +158,6 @@ export const JournalPage: React.FC = () => {
   const [savingMap, setSavingMap] = useState<Record<string, boolean>>({});
   const [savedAtMap, setSavedAtMap] = useState<Record<string, string>>({});
   const [pulseMap, setPulseMap] = useState<Record<string, boolean>>({});
-  const [activeDetailsMemberId, setActiveDetailsMemberId] = useState<string>('');
-  const [mobilePartnerId, setMobilePartnerId] = useState<string>('');
   const [expandedSecondary, setExpandedSecondary] = useState<Record<string, boolean>>({});
   const [isDesktop, setIsDesktop] = useState<boolean>(() =>
     typeof window === 'undefined' ? true : window.innerWidth >= 1024,
@@ -179,8 +183,7 @@ export const JournalPage: React.FC = () => {
   const [photos, setPhotos] = useState<MemoryPhoto[]>([]);
   const [voiceNotes, setVoiceNotes] = useState<VoiceNote[]>([]);
 
-  // Voice note recorder state
-  const [voiceAuthorId, setVoiceAuthorId] = useState<string>('');
+  // Voice note recorder state (always attributed to logged-in user)
   const [voiceTitle, setVoiceTitle] = useState<string>('');
   const [recording, setRecording] = useState(false);
   const [recordSec, setRecordSec] = useState(0);
@@ -219,18 +222,6 @@ export const JournalPage: React.FC = () => {
 
   const dateYearNumber = getYearFromIso(selectedDate);
   const matchedYear = years.find((y) => y.year_number === dateYearNumber) || activeYear;
-
-  useEffect(() => {
-    if (!activeDetailsMemberId && partnerList.length) {
-      setActiveDetailsMemberId(user?.id || partnerList[0].user_id);
-    }
-    if (!voiceAuthorId && partnerList.length) {
-      setVoiceAuthorId(user?.id || partnerList[0].user_id);
-    }
-    if (!mobilePartnerId && partnerList.length) {
-      setMobilePartnerId(user?.id || partnerList[0].user_id);
-    }
-  }, [partnerList, user?.id, activeDetailsMemberId, voiceAuthorId, mobilePartnerId]);
 
   const loadDay = useCallback(async () => {
     if (!couple || !matchedYear) return;
@@ -548,8 +539,10 @@ export const JournalPage: React.FC = () => {
     partnerList.every((p) => hasAnyContent(sharedDrafts[p.user_id] || EMPTY_DRAFT));
 
   const todayIso = getTodayIso();
-  const detailMember = partnerList.find((p) => p.user_id === activeDetailsMemberId) || partnerList[0];
+  const detailMember = partnerList.find((p) => p.user_id === user?.id) || partnerList[0];
+  const partnerDetailMember = partnerList.find((p) => p.user_id !== detailMember?.user_id && p.user_id !== '__partner_pending__');
   const detailDraft = detailMember ? sharedDrafts[detailMember.user_id] || EMPTY_DRAFT : EMPTY_DRAFT;
+  const partnerDetailDraft = partnerDetailMember ? sharedDrafts[partnerDetailMember.user_id] || EMPTY_DRAFT : EMPTY_DRAFT;
 
   return (
     <div className="space-y-5">
@@ -697,41 +690,9 @@ export const JournalPage: React.FC = () => {
               </div>
             )}
 
-            {/* Mobile segmented partner switcher (1 calm card at a time on phone) */}
-            <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-white/70 p-1 shadow-sm dark:bg-night-800/70 lg:hidden">
-              {partnerList.map((p) => {
-                const hasNote = hasAnyContent(sharedDrafts[p.user_id] || EMPTY_DRAFT);
-                const selected = mobilePartnerId === p.user_id;
-                return (
-                  <button
-                    key={p.user_id}
-                    type="button"
-                    onClick={() => setMobilePartnerId(p.user_id)}
-                    className={`inline-flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-semibold transition ${
-                      selected
-                        ? 'bg-gradient-to-r from-lavender-400 to-blush-400 text-white shadow-sm'
-                        : 'text-stone-600 dark:text-stone-300'
-                    }`}
-                  >
-                    <span>{p.display_name}</span>
-                    {hasNote && (
-                      <span
-                        className={`h-2 w-2 rounded-full ${
-                          selected ? 'bg-white' : 'bg-emerald-400'
-                        }`}
-                      />
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Dual Side-by-Side Named Entry Cards */}
+            {/* Logged-in user's editable card first, partner's read-only card beside/below */}
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
               {partnerList.map((member, idx) => {
-                if (!isDesktop && mobilePartnerId && mobilePartnerId !== member.user_id) {
-                  return null;
-                }
                 const otherPartner = partnerList.find((p) => p.user_id !== member.user_id);
                 const draft = sharedDrafts[member.user_id] || EMPTY_DRAFT;
                 const rec = sharedRecords[member.user_id] || null;
@@ -741,7 +702,7 @@ export const JournalPage: React.FC = () => {
                 const savedAt = savedAtMap[member.user_id];
                 const isPulsing = Boolean(pulseMap[member.user_id]);
                 const isPending = member.user_id === '__partner_pending__';
-                const canEdit = !isPending && (mode === 'local' || user?.id === member.user_id);
+                const canEdit = !isPending && user?.id === member.user_id;
 
                 const headerGradient = isFirst
                   ? 'from-lavender-100/90 to-indigo-50/70 dark:from-lavender-500/20 dark:to-indigo-500/10'
@@ -1218,6 +1179,11 @@ export const JournalPage: React.FC = () => {
                       {act.location && <p className="text-xs text-stone-500 dark:text-stone-400">📍 {act.location}</p>}
                       {act.review && <p className="text-sm text-stone-700 dark:text-stone-200">{act.review}</p>}
                       {act.description && <p className="text-xs text-stone-500 dark:text-stone-400">{act.description}</p>}
+                      {getMemberName(act.author_id) && (
+                        <p className="text-[11px] font-medium text-lavender-500 dark:text-lavender-300">
+                          Ekleyen: {getMemberName(act.author_id)}
+                        </p>
+                      )}
                     </div>
                     <div className="flex items-center gap-1.5">
                       <button
@@ -1336,6 +1302,11 @@ export const JournalPage: React.FC = () => {
                     >
                       <Heart className={`h-3.5 w-3.5 ${photo.is_favorite ? 'fill-current' : ''}`} />
                     </button>
+                    {getMemberName(photo.uploaded_by) && (
+                      <span className="pointer-events-none absolute left-2 top-2 rounded-full bg-black/45 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur">
+                        {getMemberName(photo.uploaded_by)}
+                      </span>
+                    )}
                     {photo.caption && (
                       <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-2.5 pb-2 pt-6 text-[11px] text-white">
                         {photo.caption}
@@ -1354,29 +1325,9 @@ export const JournalPage: React.FC = () => {
                   Sesli Anı Kayıtları
                 </h2>
                 <p className="text-xs text-stone-500 dark:text-stone-400">
-                  Mikrofonla en fazla 60 saniyelik ses notu kaydedin veya telefonunuzdan bir ses dosyası yükleyin.
+                  Mikrofonla en fazla 60 saniyelik ses notu kaydedin veya ses dosyası yükleyin. Kayıt <strong>{user?.display_name}</strong> adıyla kaydedilir.
                 </p>
               </div>
-              {partnerList.filter((p) => p.user_id !== '__partner_pending__').length > 1 && mode === 'local' && (
-                <div className="inline-flex shrink-0 rounded-xl bg-white/75 p-1 dark:bg-night-900/60">
-                  {partnerList
-                    .filter((p) => p.user_id !== '__partner_pending__')
-                    .map((p) => (
-                      <button
-                        key={p.user_id}
-                        type="button"
-                        onClick={() => setVoiceAuthorId(p.user_id)}
-                        className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                          voiceAuthorId === p.user_id
-                            ? 'bg-gradient-to-r from-lavender-400 to-blush-400 text-white'
-                            : 'text-stone-600 dark:text-stone-300'
-                        }`}
-                      >
-                        {p.display_name}
-                      </button>
-                    ))}
-                </div>
-              )}
             </div>
 
             <div className="rounded-3xl border border-blush-200/70 bg-gradient-to-br from-lavender-50/70 via-white/70 to-blush-50/70 p-5 dark:border-white/10 dark:from-night-900/70 dark:to-night-800/70">
@@ -1418,15 +1369,14 @@ export const JournalPage: React.FC = () => {
                           if (!chunks.length || !couple || !matchedYear) return;
                           const blob = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' });
                           const ext = (recorder.mimeType || 'audio/webm').includes('mp4') ? 'm4a' : 'webm';
-                          const speaker = partnerList.find((p) => p.user_id === voiceAuthorId) || partnerList[0];
                           setUploadingVoice(true);
                           try {
                             const saved = await dataService.uploadVoiceNote({
                               couple_id: couple.id,
                               year_id: matchedYear.id,
                               memory_date: selectedDate,
-                              author_id: mode === 'local' ? speaker?.user_id : user?.id,
-                              author_name: mode === 'local' ? speaker?.display_name : user?.display_name,
+                              author_id: user?.id,
+                              author_name: user?.display_name,
                               blob,
                               extension: ext,
                               mimeType: blob.type || 'audio/webm',
@@ -1511,7 +1461,6 @@ export const JournalPage: React.FC = () => {
                       onChange={async (e) => {
                         const file = e.target.files?.[0];
                         if (!file || !couple || !matchedYear) return;
-                        const speaker = partnerList.find((p) => p.user_id === voiceAuthorId) || partnerList[0];
                         const ext = file.name.split('.').pop()?.toLowerCase() || 'mp3';
                         setUploadingVoice(true);
                         try {
@@ -1519,8 +1468,8 @@ export const JournalPage: React.FC = () => {
                             couple_id: couple.id,
                             year_id: matchedYear.id,
                             memory_date: selectedDate,
-                            author_id: mode === 'local' ? speaker?.user_id : user?.id,
-                            author_name: mode === 'local' ? speaker?.display_name : user?.display_name,
+                            author_id: user?.id,
+                            author_name: user?.display_name,
                             blob: file,
                             extension: ext,
                             mimeType: file.type || 'audio/mpeg',
@@ -1605,22 +1554,9 @@ export const JournalPage: React.FC = () => {
               <h2 className="font-display text-2xl font-semibold text-stone-900 dark:text-white">
                 Günün Küçük Detayları
               </h2>
-              <div className="inline-flex rounded-xl bg-white/70 p-1 dark:bg-night-900/60">
-                {partnerList.filter((p) => p.user_id !== '__partner_pending__').map((p) => (
-                  <button
-                    key={p.user_id}
-                    type="button"
-                    onClick={() => setActiveDetailsMemberId(p.user_id)}
-                    className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                      detailMember.user_id === p.user_id
-                        ? 'bg-gradient-to-r from-lavender-400 to-blush-400 text-white'
-                        : 'text-stone-600 dark:text-stone-300'
-                    }`}
-                  >
-                    {p.display_name}
-                  </button>
-                ))}
-              </div>
+              <span className="pill-badge bg-lavender-100 text-lavender-500 dark:bg-lavender-500/20 dark:text-lavender-200">
+                {detailMember.display_name} adına kaydedilir
+              </span>
             </div>
 
             <div>
@@ -1723,6 +1659,45 @@ export const JournalPage: React.FC = () => {
                 <Save className="h-3.5 w-3.5" /> {trPossessive(detailMember.display_name)} Detaylarını Kaydet
               </button>
             </div>
+
+            {partnerDetailMember &&
+              (partnerDetailDraft.mood ||
+                partnerDetailDraft.song_of_day ||
+                partnerDetailDraft.word_of_day ||
+                partnerDetailDraft.emoji_of_day ||
+                partnerDetailDraft.unforgettable_detail) && (
+                <div className="space-y-2 rounded-2xl border border-stone-200/70 bg-white/60 p-4 text-sm dark:border-white/10 dark:bg-night-900/50">
+                  <div className="text-xs font-semibold uppercase tracking-wider text-blush-500 dark:text-blush-300">
+                    {trPossessive(partnerDetailMember.display_name)} Detayları
+                  </div>
+                  <div className="flex flex-wrap gap-2 text-xs">
+                    {partnerDetailDraft.mood && (
+                      <span className={`pill-badge ${MOODS.find((m) => m.id === partnerDetailDraft.mood)?.color || ''}`}>
+                        {MOODS.find((m) => m.id === partnerDetailDraft.mood)?.emoji}{' '}
+                        {MOODS.find((m) => m.id === partnerDetailDraft.mood)?.label}
+                      </span>
+                    )}
+                    {partnerDetailDraft.emoji_of_day && (
+                      <span className="pill-badge bg-white/80 dark:bg-white/10">{partnerDetailDraft.emoji_of_day}</span>
+                    )}
+                    {partnerDetailDraft.word_of_day && (
+                      <span className="pill-badge bg-lavender-100 text-lavender-500 dark:bg-lavender-500/20 dark:text-lavender-200">
+                        ✨ {partnerDetailDraft.word_of_day}
+                      </span>
+                    )}
+                    {partnerDetailDraft.song_of_day && (
+                      <span className="pill-badge bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-200">
+                        🎵 {partnerDetailDraft.song_of_day}
+                      </span>
+                    )}
+                  </div>
+                  {partnerDetailDraft.unforgettable_detail && (
+                    <p className="text-xs italic text-stone-600 dark:text-stone-300">
+                      “{partnerDetailDraft.unforgettable_detail}”
+                    </p>
+                  )}
+                </div>
+              )}
           </div>
         ) : (
           <div className="glass-card space-y-4 p-5 sm:p-8">
@@ -1769,6 +1744,7 @@ export const JournalPage: React.FC = () => {
           onToggleFavorite={handleToggleFavoritePhoto}
           onUpdateCaption={handleUpdateCaption}
           onDelete={handleDeletePhoto}
+          getUploaderName={(uid) => getMemberName(uid)}
         />
       )}
     </div>

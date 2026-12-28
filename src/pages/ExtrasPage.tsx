@@ -19,7 +19,7 @@ import type { CountdownItem, FutureLetter, QuestionAnswer, SongItem } from '../t
 type ExtraTab = 'questions' | 'countdowns' | 'songs' | 'letters';
 
 export const ExtrasPage: React.FC = () => {
-  const { couple, members, user, dataVersion, bumpDataVersion, showToast, requestConfirm } = useUniverse();
+  const { couple, members, user, dataVersion, bumpDataVersion, showToast, requestConfirm, getMemberName } = useUniverse();
 
   const [tab, setTab] = useState<ExtraTab>(() => {
     const saved = sessionStorage.getItem('olu_extras_tab') as ExtraTab | null;
@@ -323,6 +323,7 @@ export const ExtrasPage: React.FC = () => {
                         </h3>
                         <p className="text-xs text-stone-500 dark:text-stone-400">
                           {new Date(cd.target_date).toLocaleString('tr-TR')}
+                          {getMemberName(cd.created_by) ? ` • Ekleyen: ${getMemberName(cd.created_by)}` : ''}
                         </p>
                       </div>
                       <button
