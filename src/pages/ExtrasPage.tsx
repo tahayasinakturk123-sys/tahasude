@@ -20,7 +20,7 @@ import { useUniverse } from '../context/UniverseContext';
 import { dataService } from '../lib/storage';
 import { COUNTDOWN_CATEGORIES, SPECIAL_QUESTIONS_POOL } from '../lib/constants';
 import { addDaysIso, computeCountdown, daysUntilDate, formatShortDate, getTodayIso, parseIsoDate } from '../lib/dateUtils';
-import { triggerFloatingHearts } from '../lib/confetti';
+import { triggerFloatingHearts, triggerSparkleBurst } from '../lib/confetti';
 import type { CountdownItem, FutureLetter, QuestionAnswer, SongItem } from '../types';
 
 type ExtraTab = 'questions' | 'answers' | 'countdowns' | 'songs' | 'letters';
@@ -354,7 +354,7 @@ export const ExtrasPage: React.FC = () => {
 
       {/* Tab: Questions */}
       {tab === 'questions' && (
-        <div className="space-y-5">
+        <div key="tab-questions" className="animate-tab-enter space-y-5">
           <div className="glass-card p-5 sm:p-8">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
@@ -418,7 +418,8 @@ export const ExtrasPage: React.FC = () => {
                 )}
                 <button
                   type="button"
-                  onClick={() => {
+                  onClick={(e) => {
+                    triggerSparkleBurst(e.clientX, e.clientY);
                     setEditingAnswerId(null);
                     setAnswerDraft('');
                     setCustomQuestionIdx((prev) =>
@@ -427,15 +428,18 @@ export const ExtrasPage: React.FC = () => {
                         : (prev + 1) % SPECIAL_QUESTIONS_POOL.length,
                     );
                   }}
-                  className="btn-secondary px-3 py-1.5 text-xs"
+                  className="btn-secondary group px-3 py-1.5 text-xs"
                 >
-                  <RefreshCw className="h-3.5 w-3.5" />
+                  <RefreshCw className="h-3.5 w-3.5 transition-transform duration-500 group-hover:rotate-180" />
                   Başka Soru
                 </button>
               </div>
             </div>
 
-            <h2 className="mt-4 font-display text-2xl font-semibold leading-snug text-stone-900 dark:text-white sm:text-4xl">
+            <h2
+              key={currentQId}
+              className="animate-fade-up mt-4 font-display text-2xl font-semibold leading-snug text-stone-900 dark:text-white sm:text-4xl"
+            >
               {currentQuestion}
             </h2>
 
@@ -566,7 +570,7 @@ export const ExtrasPage: React.FC = () => {
 
       {/* Tab: Dedicated Answers Archive */}
       {tab === 'answers' && (
-        <div className="space-y-4">
+        <div key="tab-answers" className="animate-tab-enter space-y-4">
           <div className="glass-card space-y-3 p-4 sm:p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
@@ -723,7 +727,7 @@ export const ExtrasPage: React.FC = () => {
 
       {/* Tab: Countdowns */}
       {tab === 'countdowns' && (
-        <div className="space-y-5">
+        <div key="tab-countdowns" className="animate-tab-enter space-y-5">
           <form onSubmit={handleAddCountdown} className="glass-card grid grid-cols-1 gap-3 p-6 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr_auto]">
             <input required value={cdTitle} onChange={(e) => setCdTitle(e.target.value)} placeholder="Etkinlik (örn. Yıl dönümümüz)" className="glass-input" />
             <input required type="datetime-local" value={cdDate} onChange={(e) => setCdDate(e.target.value)} className="glass-input" />
@@ -800,7 +804,7 @@ export const ExtrasPage: React.FC = () => {
 
       {/* Tab: Songs */}
       {tab === 'songs' && (
-        <div className="space-y-5">
+        <div key="tab-songs" className="animate-tab-enter space-y-5">
           <form onSubmit={handleAddSong} className="glass-card space-y-3 p-6">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <input required value={songTitle} onChange={(e) => setSongTitle(e.target.value)} placeholder="Şarkı adı *" className="glass-input" />
@@ -867,7 +871,7 @@ export const ExtrasPage: React.FC = () => {
 
       {/* Tab: Future Letters */}
       {tab === 'letters' && (
-        <div className="space-y-5">
+        <div key="tab-letters" className="animate-tab-enter space-y-5">
           <form onSubmit={handleCreateLetter} className="glass-card space-y-4 p-6">
             <div>
               <h2 className="font-display text-2xl font-semibold text-stone-900 dark:text-white">

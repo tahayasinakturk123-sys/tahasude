@@ -139,7 +139,7 @@ export const LoveNudgeCard: React.FC = () => {
         <div
           className={`mb-3 flex items-start gap-3 rounded-2xl px-3.5 py-2.5 transition-colors sm:px-4 ${
             isRecentPartnerNudge
-              ? 'bg-gradient-to-r from-blush-100/90 via-rose-50/80 to-lavender-100/80 ring-1 ring-blush-200/70 dark:from-blush-500/20 dark:via-rose-500/15 dark:to-lavender-500/20 dark:ring-blush-400/25'
+              ? 'animate-shimmer-ring bg-gradient-to-r from-blush-100/90 via-rose-50/80 to-lavender-100/80 ring-1 ring-blush-200/70 dark:from-blush-500/20 dark:via-rose-500/15 dark:to-lavender-500/20 dark:ring-blush-400/25'
               : 'bg-white/60 dark:bg-white/5'
           }`}
         >
@@ -183,9 +183,11 @@ export const LoveNudgeCard: React.FC = () => {
               type="button"
               disabled={sendingKind !== null}
               onClick={(e) => handleSend(opt, e)}
-              className="flex items-center justify-center gap-2 rounded-2xl border border-blush-100/80 bg-white/75 px-3 py-2.5 text-xs font-semibold text-stone-700 shadow-sm transition hover:-translate-y-0.5 hover:border-blush-200 hover:bg-blush-50/90 active:scale-95 disabled:opacity-60 dark:border-white/10 dark:bg-white/5 dark:text-stone-200 dark:hover:bg-white/10 sm:text-[13px]"
+              className="group flex items-center justify-center gap-2 rounded-2xl border border-blush-100/80 bg-white/75 px-3 py-2.5 text-xs font-semibold text-stone-700 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-blush-200 hover:bg-blush-50/90 hover:shadow-md active:scale-95 disabled:opacity-60 dark:border-white/10 dark:bg-white/5 dark:text-stone-200 dark:hover:bg-white/10 sm:text-[13px]"
             >
-              <span className="text-base leading-none">{isSending ? '✨' : opt.emoji}</span>
+              <span className="text-base leading-none transition-transform duration-200 group-hover:scale-125 group-hover:-rotate-6">
+                {isSending ? '✨' : opt.emoji}
+              </span>
               <span className="truncate">{opt.label}</span>
             </button>
           );
@@ -217,14 +219,14 @@ export const LoveNudgeCard: React.FC = () => {
 
       {/* Optional One-Line Mini Note Input */}
       {noteOpen && (
-        <div className="mt-2 flex items-center gap-2">
+        <div className="animate-tab-enter mt-2 flex items-center gap-2">
           <input
             type="text"
             value={noteText}
             onChange={(e) => setNoteText(e.target.value)}
             maxLength={120}
             placeholder="İstersen tek satırlık küçük bir not yaz, sonra yukarıdan seç..."
-            className="soft-input flex-1 py-2 text-xs sm:text-sm"
+            className="glass-input flex-1 py-2 text-xs sm:text-sm"
           />
           {noteText.trim() && (
             <button
@@ -243,7 +245,7 @@ export const LoveNudgeCard: React.FC = () => {
 
       {/* Compact Recent History (latest 5) */}
       {historyOpen && nudges.length > 0 && (
-        <ul className="mt-2.5 space-y-1.5 border-t border-stone-200/60 pt-2.5 dark:border-white/10">
+        <ul className="animate-tab-enter mt-2.5 space-y-1.5 border-t border-stone-200/60 pt-2.5 dark:border-white/10">
           {nudges.slice(0, 5).map((n) => (
             <li
               key={n.id}

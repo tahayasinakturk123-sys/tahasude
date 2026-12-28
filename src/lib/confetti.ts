@@ -171,3 +171,94 @@ export function triggerFloatingHearts(originX?: number, originY?: number): void 
 
   requestAnimationFrame(draw);
 }
+
+export function triggerSparkleBurst(originX?: number, originY?: number): void {
+  if (typeof window === 'undefined') return;
+  const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  if (prefersReduced) return;
+
+  const canvas = document.createElement('canvas');
+  canvas.style.position = 'fixed';
+  canvas.style.inset = '0';
+  canvas.style.width = '100vw';
+  canvas.style.height = '100vh';
+  canvas.style.pointerEvents = 'none';
+  canvas.style.zIndex = '9999';
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  document.body.appendChild(canvas);
+
+  const ctx = canvas.getContext('2d');
+  if (!ctx) {
+    canvas.remove();
+    return;
+  }
+
+  const startX = originX ?? canvas.width * 0.5;
+  const startY = originY ?? canvas.height * 0.4;
+  const colors = ['#F2BFD1', '#CFC0F5', '#FDE2B8', '#FFFFFF', '#E593B0', '#B09AE9'];
+
+  const sparks = Array.from({ length: 14 }, (_, i) => {
+    const angle = (Math.PI * 2 * i) / 14 + (Math.random() - 0.5) * 0.35;
+    const speed = 1.6 + Math.random() * 2.8;
+    return {
+      x: startX,
+      y: startY,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      size: 4 + Math.random() * 5,
+      color: colors[i % colors.length],
+      rotation: Math.random() * Math.PI,
+      star: i % 2 === 0,
+    };
+  });
+
+  const durationMs = 950;
+  const t0 = performance.now();
+
+  const draw = (now: number) => {
+    const elapsed = now - t0;
+    const progress = elapsed / durationMs;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    for (const s of sparks) {
+      s.x += s.vx;
+      s.y += s.vy;
+      s.vx *= 0.96;
+      s.vy *= 0.96;
+      s.rotation += 0.06;
+      const scale = Math.max(0, 1 - progress * 0.85);
+
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, 1 - Math.pow(progress, 1.4));
+      ctx.translate(s.x, s.y);
+      ctx.rotate(s.rotation);
+      ctx.fillStyle = s.color;
+
+      if (s.star) {
+        const r = s.size * scale;
+        ctx.beginPath();
+        for (let k = 0; k < 4; k += 1) {
+          const a = (k * Math.PI) / 2;
+          ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+          ctx.lineTo(Math.cos(a + Math.PI / 4) * (r * 0.32), Math.sin(a + Math.PI / 4) * (r * 0.32));
+        }
+        ctx.closePath();
+        ctx.fill();
+      } else {
+        ctx.beginPath();
+        ctx.arc(0, 0, s.size * 0.42 * scale, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    if (elapsed < durationMs) {
+      requestAnimationFrame(draw);
+    } else {
+      canvas.remove();
+    }
+  };
+
+  requestAnimationFrame(draw);
+}

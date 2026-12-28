@@ -50,7 +50,39 @@
   }
 
   .glass-card-hover {
-    @apply glass-card hover:-translate-y-0.5 hover:bg-white/85 hover:shadow-soft dark:hover:bg-night-800/85;
+    @apply glass-card hover:-translate-y-1 hover:border-blush-200/90 hover:bg-white/85 hover:shadow-soft active:scale-[0.985] dark:hover:border-blush-400/25 dark:hover:bg-night-800/85;
+  }
+
+  .card-spotlight {
+    position: relative;
+    overflow: hidden;
+  }
+  .card-spotlight::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.35s ease;
+    background: radial-gradient(
+      260px circle at var(--mx, 50%) var(--my, 50%),
+      rgba(242, 191, 209, 0.24),
+      rgba(207, 192, 245, 0.14) 38%,
+      transparent 70%
+    );
+  }
+  .dark .card-spotlight::before {
+    background: radial-gradient(
+      260px circle at var(--mx, 50%) var(--my, 50%),
+      rgba(229, 147, 176, 0.18),
+      rgba(176, 154, 233, 0.12) 40%,
+      transparent 70%
+    );
+  }
+  @media (hover: hover) {
+    .card-spotlight:hover::before {
+      opacity: 1;
+    }
   }
 
   .glass-input {
@@ -66,7 +98,35 @@
   }
 
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-blush-400 via-blush-500 to-lavender-500 px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-blush-300/40 transition-all duration-200 hover:brightness-105 hover:shadow-lg hover:shadow-lavender-300/40 active:scale-[0.97] disabled:opacity-60 disabled:cursor-not-allowed dark:shadow-none;
+    @apply relative overflow-hidden inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-blush-400 via-blush-500 to-lavender-500 px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-blush-300/40 transition-all duration-200 hover:-translate-y-0.5 hover:brightness-105 hover:shadow-lg hover:shadow-lavender-300/45 active:translate-y-0 active:scale-[0.95] disabled:opacity-60 disabled:cursor-not-allowed dark:shadow-none;
+  }
+  .btn-primary::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transform: translateX(-110%) skewX(-18deg);
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+    transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
+  }
+  .btn-primary:hover::after {
+    transform: translateX(120%) skewX(-18deg);
+  }
+
+  .text-gradient-romantic {
+    background: linear-gradient(120deg, #D46E94 0%, #8F73D8 48%, #E593B0 100%);
+    background-size: 200% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: gradientShift 7s ease-in-out infinite;
+  }
+  .dark .text-gradient-romantic {
+    background: linear-gradient(120deg, #F9DCE6 0%, #CFC0F5 50%, #F2BFD1 100%);
+    background-size: 200% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
   }
 
   .btn-secondary {
@@ -225,6 +285,166 @@
 
 .animate-save-pop {
   animation: savePop 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes gradientShift {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+@keyframes routeEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes tabEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.995);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes cardEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes sheetUp {
+  from {
+    opacity: 0.4;
+    transform: translate3d(0, 100%, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes toastPop {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.92);
+  }
+  65% {
+    opacity: 1;
+    transform: translate3d(0, -3px, 0) scale(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes navPop {
+  0% { transform: scale(0.84); }
+  55% { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+
+@keyframes driftParticle {
+  0% {
+    transform: translate3d(0, 12px, 0) rotate(0deg);
+    opacity: 0;
+  }
+  18% { opacity: 0.55; }
+  82% { opacity: 0.45; }
+  100% {
+    transform: translate3d(18px, -78px, 0) rotate(14deg);
+    opacity: 0;
+  }
+}
+
+@keyframes twinkle {
+  0%, 100% {
+    opacity: 0.22;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.22);
+  }
+}
+
+@keyframes shimmerRing {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(229, 147, 176, 0.26);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(176, 154, 233, 0);
+  }
+}
+
+@keyframes shakeX {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+
+.animate-route-enter {
+  animation: routeEnter 0.4s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.animate-tab-enter {
+  animation: tabEnter 0.32s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.animate-card-enter {
+  animation: cardEnter 0.44s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.animate-sheet-up {
+  animation: sheetUp 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.25s ease-out both;
+}
+
+.animate-toast-pop {
+  animation: toastPop 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-nav-pop {
+  animation: navPop 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.animate-drift-particle {
+  animation: driftParticle 11s ease-in-out infinite;
+}
+
+.animate-twinkle {
+  animation: twinkle 4.2s ease-in-out infinite;
+}
+
+.animate-shimmer-ring {
+  animation: shimmerRing 3s ease-in-out infinite;
+}
+
+.animate-shake {
+  animation: shakeX 0.38s ease-in-out;
 }
 
 /* 35mm Filmstrip Sprockets & Reel Slide Transitions */

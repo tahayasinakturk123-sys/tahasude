@@ -30,10 +30,16 @@ import {
   pad2,
   trPossessive,
 } from '../lib/dateUtils';
-import { triggerFloatingHearts } from '../lib/confetti';
-import { MOODS } from '../lib/constants';
+import { triggerFloatingHearts, triggerSparkleBurst } from '../lib/confetti';
+import { MOODS, ROMANTIC_SAVE_MESSAGES } from '../lib/constants';
 import { LoveNudgeCard } from '../components/LoveNudgeCard';
 import type { DailyMemory, MemoryPhoto } from '../types';
+
+function handleCardMouseMove(e: React.MouseEvent<HTMLElement>) {
+  const rect = e.currentTarget.getBoundingClientRect();
+  e.currentTarget.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+  e.currentTarget.style.setProperty('--my', `${e.clientY - rect.top}px`);
+}
 
 export const HomePage: React.FC = () => {
   const { couple, members, activeYear, dataVersion, navigate, showToast } = useUniverse();
@@ -55,6 +61,7 @@ export const HomePage: React.FC = () => {
   const [allMemories, setAllMemories] = useState<DailyMemory[]>([]);
   const [allPhotos, setAllPhotos] = useState<MemoryPhoto[]>([]);
   const [, setNowTick] = useState(0);
+  const [loveNoteIdx, setLoveNoteIdx] = useState(0);
 
   useEffect(() => {
     const timer = window.setInterval(() => setNowTick((t) => t + 1), 1000);
@@ -217,7 +224,7 @@ export const HomePage: React.FC = () => {
       {/* Top Partner & Time Together Bar */}
       <div className="glass-card flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-6">
         <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-blush-300 to-lavender-400 text-white shadow-md shadow-blush-300/30">
+          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-blush-300 to-lavender-400 text-white shadow-md shadow-blush-300/30 animate-shimmer-ring">
             <Heart className="h-5 w-5 fill-white animate-heartbeat" />
           </div>
           <div>
@@ -227,6 +234,7 @@ export const HomePage: React.FC = () => {
               type="button"
               onClick={(e) => {
                 triggerFloatingHearts(e.clientX, e.clientY);
+                triggerSparkleBurst(e.clientX, e.clientY);
                 showToast(`${partnerNames[0] || 'Taha'} ♥ ${partnerNames[1] || 'Asude'} — Kalbiniz uçtu!`, 'romantic');
               }}
               className="inline-flex cursor-pointer items-center justify-center rounded-full px-1 text-blush-400 transition hover:scale-125 active:scale-95"
@@ -272,17 +280,28 @@ export const HomePage: React.FC = () => {
 
       {/* Hero Welcome Banner */}
       <section className="glass-card relative overflow-hidden p-5 sm:p-10">
-        <div className="pointer-events-none absolute -right-12 -top-12 hidden h-56 w-56 rounded-full bg-blush-200/45 blur-3xl dark:bg-blush-500/15 sm:block" />
-        <div className="pointer-events-none absolute -bottom-16 left-12 hidden h-56 w-56 rounded-full bg-lavender-200/45 blur-3xl dark:bg-lavender-500/15 sm:block" />
+        <div className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-blush-200/45 opacity-60 blur-3xl animate-float-slow dark:bg-blush-500/15 sm:h-56 sm:w-56 sm:opacity-100" />
+        <div className="pointer-events-none absolute -bottom-16 left-12 h-48 w-48 rounded-full bg-lavender-200/45 opacity-60 blur-3xl animate-float-slower dark:bg-lavender-500/15 sm:h-56 sm:w-56 sm:opacity-100" />
 
         <div className="relative z-10 max-w-2xl">
-          <div className="mb-2.5 inline-flex items-center gap-2 rounded-full bg-white/80 px-3 py-1 text-[11px] font-semibold text-lavender-500 shadow-sm dark:bg-white/10 dark:text-lavender-200 sm:text-xs">
-            <Sparkles className="h-3.5 w-3.5" />
+          <button
+            type="button"
+            onClick={(e) => {
+              triggerSparkleBurst(e.clientX, e.clientY);
+              const msg = ROMANTIC_SAVE_MESSAGES[loveNoteIdx % ROMANTIC_SAVE_MESSAGES.length];
+              setLoveNoteIdx((i) => i + 1);
+              showToast(msg, 'romantic');
+            }}
+            className="mb-2.5 inline-flex cursor-pointer items-center gap-2 rounded-full bg-white/80 px-3 py-1 text-[11px] font-semibold text-lavender-500 shadow-sm transition hover:scale-105 hover:bg-white active:scale-95 dark:bg-white/10 dark:text-lavender-200 sm:text-xs"
+            title="Minik sürpriz mesaj için dokun"
+          >
+            <Sparkles className="h-3.5 w-3.5 animate-twinkle" />
             {couple?.name || 'Bizim Küçük Evrenimiz'} • {activeYear?.year_number || 2027}
-          </div>
+          </button>
 
           <h1 className="font-display text-3xl font-semibold leading-[1.15] tracking-tight text-stone-900 dark:text-white sm:text-5xl lg:text-6xl">
-            Birlikte geçirdiğimiz her gün, biriktirdiğimiz başka bir hikâye.
+            Birlikte geçirdiğimiz her gün, biriktirdiğimiz{' '}
+            <span className="text-gradient-romantic">başka bir hikâye.</span>
           </h1>
 
           <p className="mt-2.5 hidden text-sm leading-relaxed text-stone-600 dark:text-stone-300 sm:mt-4 sm:block sm:text-base">
@@ -336,21 +355,22 @@ export const HomePage: React.FC = () => {
                 key={card.key}
                 type="button"
                 onClick={card.onClick}
-                style={{ animationDelay: `${i * 40}ms` }}
-                className="glass-card-hover group animate-fade-up flex flex-col items-start p-4 text-left sm:p-5"
+                onMouseMove={handleCardMouseMove}
+                style={{ animationDelay: `${i * 55}ms` }}
+                className="glass-card-hover card-spotlight group animate-card-enter flex flex-col items-start p-4 text-left sm:p-5"
               >
-                <div className={`mb-3 flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br sm:mb-4 sm:h-12 sm:w-12 ${card.accent} transition-transform duration-300 group-hover:scale-105`}>
+                <div className={`relative z-10 mb-3 flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br sm:mb-4 sm:h-12 sm:w-12 ${card.accent} transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-3`}>
                   <Icon className={`h-5 w-5 ${card.iconColor}`} />
                 </div>
-                <h2 className="font-display text-lg font-bold leading-snug text-stone-900 dark:text-white sm:text-2xl sm:font-semibold">
+                <h2 className="relative z-10 font-display text-lg font-bold leading-snug text-stone-900 dark:text-white sm:text-2xl sm:font-semibold">
                   {card.title}
                 </h2>
-                <p className="mt-1.5 hidden flex-1 text-sm leading-relaxed text-stone-600 dark:text-stone-300 sm:block">
+                <p className="relative z-10 mt-1.5 hidden flex-1 text-sm leading-relaxed text-stone-600 dark:text-stone-300 sm:block">
                   {card.desc}
                 </p>
-                <div className="mt-2.5 flex w-full items-center justify-between text-[11px] font-medium text-stone-500 dark:text-stone-400 sm:mt-4 sm:border-t sm:border-stone-200/50 sm:pt-3 sm:text-xs sm:font-semibold sm:dark:border-white/10">
+                <div className="relative z-10 mt-2.5 flex w-full items-center justify-between text-[11px] font-medium text-stone-500 dark:text-stone-400 sm:mt-4 sm:border-t sm:border-stone-200/50 sm:pt-3 sm:text-xs sm:font-semibold sm:dark:border-white/10">
                   <span className="truncate">{card.stat}</span>
-                  <ArrowRight className="hidden h-4 w-4 shrink-0 text-blush-400 transition-transform duration-200 group-hover:translate-x-1 sm:block" />
+                  <ArrowRight className="hidden h-4 w-4 shrink-0 text-blush-400 transition-transform duration-200 group-hover:translate-x-1.5 sm:block" />
                 </div>
               </button>
             );
@@ -372,17 +392,20 @@ export const HomePage: React.FC = () => {
           {allMemories.length > 1 && (
             <button
               type="button"
-              onClick={() => pickFlashback(allMemories, allPhotos, flashback?.memory.id)}
-              className="btn-secondary text-xs"
+              onClick={(e) => {
+                triggerSparkleBurst(e.clientX, e.clientY);
+                pickFlashback(allMemories, allPhotos, flashback?.memory.id);
+              }}
+              className="btn-secondary group text-xs"
             >
-              <RefreshCw className="h-3.5 w-3.5" />
+              <RefreshCw className="h-3.5 w-3.5 transition-transform duration-500 group-hover:rotate-180" />
               Başka Anı Göster
             </button>
           )}
         </div>
 
         {flashback ? (
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-[240px_1fr]">
+          <div key={flashback.memory.id} className="animate-tab-enter grid grid-cols-1 gap-6 md:grid-cols-[240px_1fr]">
             {flashback.photo?.resolved_url ? (
               <div className="overflow-hidden rounded-2xl bg-stone-100 dark:bg-night-900">
                 <img

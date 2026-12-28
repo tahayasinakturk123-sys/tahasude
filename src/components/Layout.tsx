@@ -23,6 +23,8 @@ import {
 } from 'lucide-react';
 import { useUniverse } from '../context/UniverseContext';
 import { dataService } from '../lib/storage';
+import { triggerSparkleBurst } from '../lib/confetti';
+import { AmbientBackdrop } from './AmbientBackdrop';
 import type { RouteKey } from '../types';
 
 interface NavItem {
@@ -71,18 +73,20 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
 
   return (
     <div className="relative flex min-h-screen">
-      {/* Subtle decorative orbs (desktop only for calm mobile screens) */}
-      <div className="pointer-events-none fixed -left-32 top-0 -z-10 hidden h-96 w-96 rounded-full bg-blush-200/45 blur-3xl animate-float-slow dark:bg-blush-500/10 lg:block" />
-      <div className="pointer-events-none fixed -right-32 bottom-10 -z-10 hidden h-96 w-96 rounded-full bg-lavender-200/45 blur-3xl animate-float-slower dark:bg-lavender-500/10 lg:block" />
+      {/* Subtle animated pastel aurora & drifting stardust */}
+      <AmbientBackdrop />
 
       {/* Desktop Left Sidebar */}
       <aside className="sticky top-0 hidden h-screen w-[272px] shrink-0 flex-col border-r border-white/60 bg-white/50 p-4 backdrop-blur-xl dark:border-white/10 dark:bg-night-900/60 lg:flex">
         <button
           type="button"
-          onClick={() => navigate('home')}
-          className="mb-6 flex items-center gap-3 rounded-2xl p-2 text-left transition hover:bg-white/60 dark:hover:bg-white/5"
+          onClick={(e) => {
+            triggerSparkleBurst(e.clientX, e.clientY);
+            navigate('home');
+          }}
+          className="group mb-6 flex items-center gap-3 rounded-2xl p-2 text-left transition hover:bg-white/60 active:scale-[0.98] dark:hover:bg-white/5"
         >
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-blush-300 via-blush-400 to-lavender-400 text-white shadow-md shadow-blush-300/40">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-blush-300 via-blush-400 to-lavender-400 text-white shadow-md shadow-blush-300/40 transition-transform duration-300 group-hover:scale-105 group-hover:rotate-3 animate-shimmer-ring">
             <Heart className="h-5 w-5 fill-white animate-heartbeat" />
           </div>
           <div className="min-w-0">
@@ -157,14 +161,17 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                 key={item.key}
                 type="button"
                 onClick={() => navigate(item.key)}
-                className={`flex w-full items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-medium transition-all ${
+                className={`group flex w-full items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-medium transition-all duration-200 active:scale-[0.98] ${
                   active
                     ? 'bg-gradient-to-r from-blush-200/80 to-lavender-200/75 text-stone-900 shadow-sm dark:from-blush-500/25 dark:to-lavender-500/25 dark:text-white'
-                    : 'text-stone-600 hover:bg-white/60 hover:text-stone-900 dark:text-stone-300 dark:hover:bg-white/5 dark:hover:text-white'
+                    : 'text-stone-600 hover:translate-x-0.5 hover:bg-white/60 hover:text-stone-900 dark:text-stone-300 dark:hover:bg-white/5 dark:hover:text-white'
                 }`}
               >
-                <Icon className={`h-4 w-4 ${active ? 'text-blush-500 dark:text-blush-300' : ''}`} />
-                <span>{item.label}</span>
+                <Icon className={`h-4 w-4 transition-transform duration-200 group-hover:scale-110 ${active ? 'text-blush-500 dark:text-blush-300' : ''}`} />
+                <span className="flex-1 text-left">{item.label}</span>
+                {active && (
+                  <span className="h-1.5 w-1.5 rounded-full bg-blush-400 animate-pulse dark:bg-blush-300" />
+                )}
               </button>
             );
           })}
@@ -286,7 +293,9 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
         </header>
 
         <main className="mx-auto w-full max-w-6xl flex-1 px-3.5 pb-24 pt-3.5 sm:px-6 lg:px-8 lg:pb-12 lg:pt-8">
-          {children}
+          <div key={route} className="animate-route-enter">
+            {children}
+          </div>
         </main>
       </div>
 
@@ -307,7 +316,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
             >
               <span
                 className={`flex h-7 w-11 items-center justify-center rounded-full transition ${
-                  active ? 'bg-blush-100 dark:bg-blush-500/20' : ''
+                  active ? 'bg-blush-100 animate-nav-pop dark:bg-blush-500/20' : ''
                 }`}
               >
                 <Icon className="h-[19px] w-[19px]" />
@@ -337,11 +346,11 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       {/* Mobile Drawer Sheet */}
       {mobileMenuOpen && (
         <div
-          className="fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-sm lg:hidden"
+          className="animate-fade-in fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-sm lg:hidden"
           onClick={() => setMobileMenuOpen(false)}
         >
           <div
-            className="glass-card animate-fade-up absolute bottom-0 left-0 right-0 max-h-[82vh] overflow-y-auto rounded-b-none rounded-t-3xl p-5"
+            className="glass-card animate-sheet-up absolute bottom-0 left-0 right-0 max-h-[82vh] overflow-y-auto rounded-b-none rounded-t-3xl p-5"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-4 flex items-center justify-between">

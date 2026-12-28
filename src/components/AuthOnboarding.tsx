@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { ArrowRight, Cloud, HardDrive, Heart, Lock } from 'lucide-react';
 import { useUniverse } from '../context/UniverseContext';
 import { dataService } from '../lib/storage';
+import { triggerFloatingHearts } from '../lib/confetti';
+import { AmbientBackdrop } from './AmbientBackdrop';
 
 export const AuthOnboarding: React.FC = () => {
   const { mode, applySession, showToast } = useUniverse();
@@ -32,6 +34,7 @@ export const AuthOnboarding: React.FC = () => {
     try {
       const session = await dataService.signIn(nameInput.trim(), password);
       await applySession(session);
+      triggerFloatingHearts();
       showToast(`Hoş geldin ${session.user?.display_name || nameInput.trim()}!`, 'romantic');
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'İsim veya şifre hatalı.';
@@ -44,14 +47,19 @@ export const AuthOnboarding: React.FC = () => {
 
   return (
     <div className="relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-10">
-      <div className="pointer-events-none absolute -left-24 top-10 hidden h-72 w-72 rounded-full bg-blush-200/55 blur-3xl animate-float-slow dark:bg-blush-500/15 sm:block" />
-      <div className="pointer-events-none absolute -right-24 bottom-12 hidden h-80 w-80 rounded-full bg-lavender-200/60 blur-3xl animate-float-slower dark:bg-lavender-500/15 sm:block" />
+      <AmbientBackdrop />
 
-      <div className="glass-card animate-fade-up relative z-10 w-full max-w-md p-6 sm:p-9">
+      <div className="glass-card animate-card-enter relative z-10 w-full max-w-md p-6 sm:p-9">
         <div className="mb-7 text-center">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-3xl bg-gradient-to-br from-blush-300 via-blush-400 to-lavender-400 text-white shadow-lg shadow-blush-300/40 sm:h-16 sm:w-16">
+          <button
+            type="button"
+            onClick={(e) => triggerFloatingHearts(e.clientX, e.clientY)}
+            className="mx-auto mb-4 flex h-14 w-14 cursor-pointer items-center justify-center rounded-3xl bg-gradient-to-br from-blush-300 via-blush-400 to-lavender-400 text-white shadow-lg shadow-blush-300/40 transition-transform hover:scale-110 active:scale-95 animate-shimmer-ring sm:h-16 sm:w-16"
+            title="Kalp gönder!"
+            aria-label="Kalp gönder"
+          >
             <Heart className="h-7 w-7 fill-white animate-heartbeat sm:h-8 sm:w-8" />
-          </div>
+          </button>
           <h1 className="font-display text-3xl font-semibold tracking-tight text-stone-900 dark:text-white sm:text-4xl">
             Bizim Küçük Evrenimiz
           </h1>
@@ -115,7 +123,7 @@ export const AuthOnboarding: React.FC = () => {
           </div>
 
           {errorMsg && (
-            <p className="rounded-xl bg-rose-50 px-3.5 py-2.5 text-center text-xs font-semibold text-rose-600 dark:bg-rose-500/15 dark:text-rose-200">
+            <p className="animate-shake rounded-xl bg-rose-50 px-3.5 py-2.5 text-center text-xs font-semibold text-rose-600 dark:bg-rose-500/15 dark:text-rose-200">
               {errorMsg}
             </p>
           )}
