@@ -24,12 +24,15 @@ const AppContent: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-3">
-        <div className="flex h-14 w-14 items-center justify-center rounded-3xl bg-gradient-to-br from-blush-300 to-lavender-400 text-white shadow-lg">
-          <Heart className="h-7 w-7 fill-white animate-heartbeat" />
+      <div className="flex min-h-[100dvh] flex-col items-center justify-center gap-4 px-6">
+        <div className="flex h-20 w-20 items-center justify-center rounded-[24%] bg-gradient-to-br from-blush-300 via-blush-400 to-lavender-500 text-white shadow-xl shadow-blush-300/40 animate-shimmer-ring">
+          <Heart className="h-9 w-9 fill-white animate-heartbeat" />
         </div>
-        <p className="font-display text-2xl text-stone-700 dark:text-stone-200">
-          Bizim Küçük Evrenimiz açılıyor...
+        <p className="font-display text-2xl font-semibold text-stone-800 dark:text-stone-100">
+          Taha ♥ Asude
+        </p>
+        <p className="text-xs font-medium text-stone-400 dark:text-stone-500">
+          Evrenimiz açılıyor...
         </p>
       </div>
     );

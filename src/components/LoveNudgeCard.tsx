@@ -250,7 +250,7 @@ export const LoveNudgeCard: React.FC = () => {
             onChange={(e) => setNoteText(e.target.value)}
             maxLength={120}
             placeholder="İstersen tek satırlık küçük bir not yaz, sonra yukarıdan seç..."
-            className="glass-input flex-1 py-2 text-xs sm:text-sm"
+            className="glass-input flex-1 py-2 text-base sm:text-sm"
           />
           {noteText.trim() && (
             <button

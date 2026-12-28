@@ -1,8 +1,20 @@
-const CACHE_NAME = 'bizim-kucuk-evrenimiz-v2';
+const CACHE_NAME = 'bizim-kucuk-evrenimiz-v3';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(['./', './manifest.webmanifest', './icon.svg'])).catch(() => {}),
+    caches
+      .open(CACHE_NAME)
+      .then((cache) =>
+        cache.addAll([
+          './',
+          './manifest.webmanifest',
+          './apple-touch-icon.png',
+          './icon-192.png',
+          './icon-512.png',
+          './icon.svg',
+        ]),
+      )
+      .catch(() => {}),
   );
   self.skipWaiting();
 });
@@ -69,8 +81,8 @@ self.addEventListener('push', (event) => {
   event.waitUntil(
     self.registration.showNotification(payload.title, {
       body: payload.body,
-      icon: './icon.svg',
-      badge: './icon.svg',
+      icon: './icon-192.png',
+      badge: './icon-192.png',
       tag: payload.tag,
       renotify: true,
       data: { url: payload.url || './' },

@@ -46,7 +46,7 @@ export const AuthOnboarding: React.FC = () => {
   };
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-10">
+    <div className="relative flex min-h-[100dvh] items-center justify-center overflow-hidden px-4 pb-[max(2rem,env(safe-area-inset-bottom))] pt-[max(2rem,env(safe-area-inset-top))]">
       <AmbientBackdrop />
 
       <div className="glass-card animate-card-enter relative z-10 w-full max-w-md p-6 sm:p-9">

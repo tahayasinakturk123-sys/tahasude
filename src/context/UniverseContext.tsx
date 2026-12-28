@@ -114,6 +114,8 @@ export const UniverseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     if (theme === 'dark') root.classList.add('dark');
     else root.classList.remove('dark');
     localStorage.setItem(THEME_KEY, theme);
+    const meta = document.getElementById('theme-color-meta');
+    if (meta) meta.setAttribute('content', theme === 'dark' ? '#0E0B16' : '#FDFBF7');
   }, [theme]);
 
   const showToast = useCallback((text: string, tone: ToastMessage['tone'] = 'info') => {

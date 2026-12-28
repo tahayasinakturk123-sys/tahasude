@@ -336,13 +336,25 @@ export const SettingsPage: React.FC = () => {
               <Smartphone className="h-4 w-4" /> Uygulamayı Cihaza Kur
             </button>
           )}
-          <div className="space-y-1.5 rounded-2xl bg-white/65 p-3.5 text-xs text-stone-600 dark:bg-night-900/55 dark:text-stone-300">
-            <p>
-              <strong>iPhone (Safari):</strong> Alt bardaki <em>Paylaş</em> simgesi → <em>Ana Ekrana Ekle</em>
-            </p>
-            <p>
-              <strong>Android (Chrome):</strong> Sağ üst <em>⋮ menü</em> → <em>Uygulamayı yükle</em> / <em>Ana ekrana ekle</em>
-            </p>
+          <div className="flex items-center gap-4 rounded-2xl bg-gradient-to-r from-blush-50/80 to-lavender-50/80 p-3.5 dark:from-white/5 dark:to-white/10">
+            <div className="flex shrink-0 flex-col items-center gap-1">
+              <img
+                src="./apple-touch-icon.png"
+                alt="iPhone Ana Ekran Simgesi"
+                className="h-14 w-14 rounded-[22%] shadow-md shadow-blush-300/35 ring-1 ring-white/80 dark:shadow-none dark:ring-white/15"
+              />
+              <span className="text-[10px] font-medium text-stone-600 dark:text-stone-300">
+                Taha ♥ Asude
+              </span>
+            </div>
+            <div className="space-y-1 text-xs leading-relaxed text-stone-600 dark:text-stone-300">
+              <p className="font-semibold text-stone-800 dark:text-white">
+                iPhone’da Uygulama Gibi Kur:
+              </p>
+              <p>1. Safari’de alt ortadaki <strong>Paylaş</strong> simgesine dokun.</p>
+              <p>2. Listeden <strong>Ana Ekrana Ekle</strong> seçeneğine bas.</p>
+              <p>3. Sağ üstten <strong>Ekle</strong> de — artık tam ekran uygulama gibi açılır!</p>
+            </div>
           </div>
         </div>
       </div>

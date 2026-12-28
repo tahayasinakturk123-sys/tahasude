@@ -1,19 +1,30 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#F7C6D8"/>
-      <stop offset="50%" stop-color="#DFC9FA"/>
-      <stop offset="100%" stop-color="#B09AE9"/>
+      <stop offset="0%" stop-color="#F8AECD"/>
+      <stop offset="48%" stop-color="#D0A8EE"/>
+      <stop offset="100%" stop-color="#8060D0"/>
     </linearGradient>
-    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.85"/>
-      <stop offset="100%" stop-color="#FFF0F6" stop-opacity="0.35"/>
+    <radialGradient id="glow" cx="25%" cy="22%" r="72%">
+      <stop offset="0%" stop-color="#FFF5FA" stop-opacity="0.48"/>
+      <stop offset="100%" stop-color="#FFF5FA" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="heart" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#FFE8F2"/>
     </linearGradient>
   </defs>
-  <rect width="512" height="512" rx="124" fill="url(#bg)"/>
-  <ellipse cx="256" cy="264" rx="188" ry="62" transform="rotate(-16 256 264)" fill="none" stroke="url(#ring)" stroke-width="18"/>
-  <path d="M256 368s-112-70-112-146a60 60 0 0 1 112-30 60 60 0 0 1 112 30c0 76-112 146-112 146Z" fill="#FFFFFF"/>
-  <circle cx="132" cy="134" r="10" fill="#FFFFFF" opacity="0.85"/>
-  <circle cx="386" cy="126" r="8" fill="#FFFFFF" opacity="0.75"/>
-  <circle cx="394" cy="368" r="11" fill="#FFFFFF" opacity="0.8"/>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <rect width="512" height="512" fill="url(#glow)"/>
+  <g transform="translate(256 268) rotate(-18)">
+    <path d="M -189 0 A 189 58 0 0 1 189 0" fill="none" stroke="#FFFFFF" stroke-opacity="0.42" stroke-width="15" stroke-linecap="round"/>
+  </g>
+  <path d="M256 382s-126-78-126-162a66 66 0 0 1 126-26 66 66 0 0 1 126 26c0 84-126 162-126 162Z" fill="#562E80" fill-opacity="0.18" transform="translate(0 12)"/>
+  <path d="M256 382s-126-78-126-162a66 66 0 0 1 126-26 66 66 0 0 1 126 26c0 84-126 162-126 162Z" fill="url(#heart)"/>
+  <g transform="translate(256 268) rotate(-18)">
+    <path d="M 183 14 A 189 58 0 0 1 -183 14" fill="none" stroke="#FFFFFF" stroke-opacity="0.9" stroke-width="17" stroke-linecap="round"/>
+  </g>
+  <path d="M112 96l7 21 21 7-21 7-7 21-7-21-21-7 21-7Z" fill="#FFFFFF" fill-opacity="0.92"/>
+  <path d="M399 94l5 15 15 5-15 5-5 15-5-15-15-5 15-5Z" fill="#FFFFFF" fill-opacity="0.84"/>
+  <path d="M404 368l6 17 17 6-17 6-6 17-6-17-17-6 17-6Z" fill="#FFF5FC" fill-opacity="0.88"/>
 </svg>

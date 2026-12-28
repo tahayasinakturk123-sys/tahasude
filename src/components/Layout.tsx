@@ -238,18 +238,22 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
 
       {/* Main Content Area */}
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Mobile Top Bar */}
-        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-white/60 bg-cream-100/80 px-4 py-3 backdrop-blur-xl dark:border-white/10 dark:bg-night-900/85 lg:hidden">
+        {/* Mobile Top Bar (iOS native-feel frosted header with safe-area notch support) */}
+        <header className="sticky top-0 z-30 flex select-none items-center justify-between border-b border-stone-200/50 bg-cream-50/80 px-4 pb-2.5 pt-[max(0.65rem,env(safe-area-inset-top))] backdrop-blur-2xl dark:border-white/10 dark:bg-night-950/80 lg:hidden">
           <button
             type="button"
             onClick={() => navigate('home')}
-            className="flex items-center gap-2.5"
+            className="flex min-w-0 items-center gap-2.5 active:scale-95 transition-transform"
           >
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-blush-300 to-lavender-400 text-white">
-              <Heart className="h-4 w-4 fill-white" />
-            </div>
-            <span className="font-display text-base font-bold text-stone-900 dark:text-white">
-              Bizim Küçük Evrenimiz
+            <img
+              src="./apple-touch-icon.png"
+              alt="Taha & Asude"
+              className="h-8 w-8 shrink-0 rounded-[24%] shadow-sm ring-1 ring-white/70 dark:ring-white/10"
+            />
+            <span className="truncate font-display text-lg font-bold text-stone-900 dark:text-white">
+              {route === 'home'
+                ? 'Bizim Küçük Evrenimiz'
+                : NAV_ITEMS.find((n) => n.key === route)?.label || 'Evrenimiz'}
             </span>
           </button>
 
@@ -292,15 +296,15 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-6xl flex-1 px-3.5 pb-24 pt-3.5 sm:px-6 lg:px-8 lg:pb-12 lg:pt-8">
+        <main className="mx-auto w-full max-w-6xl flex-1 px-3.5 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-3.5 sm:px-6 lg:px-8 lg:pb-12 lg:pt-8">
           <div key={route} className="animate-route-enter">
             {children}
           </div>
         </main>
       </div>
 
-      {/* Mobile Bottom Navigation */}
-      <nav className="fixed bottom-0 left-0 right-0 z-30 flex items-center justify-around border-t border-stone-200/60 bg-cream-100/95 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur-xl dark:border-white/10 dark:bg-night-900/95 lg:hidden">
+      {/* Mobile Bottom Navigation (iOS frosted tab bar) */}
+      <nav className="fixed bottom-0 left-0 right-0 z-30 flex select-none items-center justify-around border-t border-stone-200/55 bg-cream-50/85 px-2 pb-[max(0.55rem,env(safe-area-inset-bottom))] pt-1.5 backdrop-blur-2xl dark:border-white/10 dark:bg-night-950/85 lg:hidden">
         {MOBILE_PRIMARY.map((key) => {
           const item = NAV_ITEMS.find((n) => n.key === key)!;
           const Icon = item.icon;
@@ -310,13 +314,13 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
               key={key}
               type="button"
               onClick={() => navigate(key)}
-              className={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-2xl px-3.5 py-1 text-[11px] font-medium transition ${
+              className={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-2xl px-3.5 py-1 text-[11px] font-medium transition active:scale-90 ${
                 active ? 'text-blush-500 dark:text-blush-300' : 'text-stone-500 dark:text-stone-400'
               }`}
             >
               <span
                 className={`flex h-7 w-11 items-center justify-center rounded-full transition ${
-                  active ? 'bg-blush-100 animate-nav-pop dark:bg-blush-500/20' : ''
+                  active ? 'bg-blush-100/90 animate-nav-pop shadow-sm dark:bg-blush-500/20' : ''
                 }`}
               >
                 <Icon className="h-[19px] w-[19px]" />
@@ -328,13 +332,13 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
         <button
           type="button"
           onClick={() => setMobileMenuOpen(true)}
-          className={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-2xl px-3.5 py-1 text-[11px] font-medium transition ${
+          className={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-2xl px-3.5 py-1 text-[11px] font-medium transition active:scale-90 ${
             !MOBILE_PRIMARY.includes(route) ? 'text-blush-500 dark:text-blush-300' : 'text-stone-500 dark:text-stone-400'
           }`}
         >
           <span
             className={`flex h-7 w-11 items-center justify-center rounded-full transition ${
-              !MOBILE_PRIMARY.includes(route) ? 'bg-blush-100 dark:bg-blush-500/20' : ''
+              !MOBILE_PRIMARY.includes(route) ? 'bg-blush-100/90 shadow-sm dark:bg-blush-500/20' : ''
             }`}
           >
             <Menu className="h-[19px] w-[19px]" />
@@ -343,16 +347,17 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
         </button>
       </nav>
 
-      {/* Mobile Drawer Sheet */}
+      {/* Mobile Drawer Sheet (iOS sheet with drag handle pill) */}
       {mobileMenuOpen && (
         <div
           className="animate-fade-in fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-sm lg:hidden"
           onClick={() => setMobileMenuOpen(false)}
         >
           <div
-            className="glass-card animate-sheet-up absolute bottom-0 left-0 right-0 max-h-[82vh] overflow-y-auto rounded-b-none rounded-t-3xl p-5"
+            className="glass-card animate-sheet-up absolute bottom-0 left-0 right-0 max-h-[82vh] overflow-y-auto rounded-b-none rounded-t-3xl px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-2.5"
             onClick={(e) => e.stopPropagation()}
           >
+            <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-stone-300/80 dark:bg-white/20" aria-hidden="true" />
             <div className="mb-4 flex items-center justify-between">
               <span className="font-display text-2xl font-semibold text-stone-900 dark:text-white">
                 Evrenimiz

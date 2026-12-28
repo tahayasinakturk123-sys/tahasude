@@ -632,7 +632,7 @@ export const ExtrasPage: React.FC = () => {
                   value={archiveSearch}
                   onChange={(e) => setArchiveSearch(e.target.value)}
                   placeholder="Soru veya cevaplarda ara..."
-                  className="glass-input py-2.5 pl-10 text-xs sm:text-sm"
+                  className="glass-input py-2.5 pl-10 text-base sm:text-sm"
                 />
               </div>
             )}
