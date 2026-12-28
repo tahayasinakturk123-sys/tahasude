@@ -173,26 +173,28 @@ export const SettingsPage: React.FC = () => {
         </button>
       </form>
 
-      {/* Invite Code */}
-      <div className="glass-card space-y-3 p-6">
-        <h2 className="font-display text-2xl font-semibold text-stone-900 dark:text-white">
-          Sevgilini Davet Et
-        </h2>
-        <p className="text-xs leading-relaxed text-stone-600 dark:text-stone-300">
-          {mode === 'supabase'
-            ? 'Bu davet kodunu veya bağlantıyı sevgilinize gönderin. Kendi hesabını oluşturup katıldığında ikiniz de aynı anıları ve fotoğrafları görebilirsiniz.'
-            : 'Bulut moduna geçtiğinizde (Supabase .env bilgileri eklendiğinde) sevgiliniz bu kodla kendi cihazından katılabilir.'}
-        </p>
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="rounded-2xl border border-blush-200 bg-blush-50/70 px-5 py-3 font-mono text-lg font-bold tracking-widest text-stone-900 dark:border-white/10 dark:bg-night-900/70 dark:text-white">
-            {couple.invite_code}
+      {/* Invite Code (shown only if partner slot is still empty) */}
+      {members.length < 2 && (
+        <div className="glass-card space-y-3 p-6">
+          <h2 className="font-display text-2xl font-semibold text-stone-900 dark:text-white">
+            Sevgilini Davet Et
+          </h2>
+          <p className="text-xs leading-relaxed text-stone-600 dark:text-stone-300">
+            {mode === 'supabase'
+              ? 'Bu davet kodunu veya bağlantıyı sevgilinize gönderin. Kendi hesabıyla katıldığında ikiniz de aynı anıları ve fotoğrafları görebilirsiniz.'
+              : 'Bulut moduna geçtiğinizde (Supabase .env bilgileri eklendiğinde) sevgiliniz bu kodla kendi cihazından katılabilir.'}
+          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="rounded-2xl border border-blush-200 bg-blush-50/70 px-5 py-3 font-mono text-lg font-bold tracking-widest text-stone-900 dark:border-white/10 dark:bg-night-900/70 dark:text-white">
+              {couple.invite_code}
+            </div>
+            <button type="button" onClick={handleCopyInvite} className="btn-secondary text-xs">
+              {copied ? <Check className="h-4 w-4 text-emerald-500" /> : <Copy className="h-4 w-4" />}
+              {copied ? 'Kopyalandı' : mode === 'supabase' ? 'Davet Bağlantısını Kopyala' : 'Kodu Kopyala'}
+            </button>
           </div>
-          <button type="button" onClick={handleCopyInvite} className="btn-secondary text-xs">
-            {copied ? <Check className="h-4 w-4 text-emerald-500" /> : <Copy className="h-4 w-4" />}
-            {copied ? 'Kopyalandı' : mode === 'supabase' ? 'Davet Bağlantısını Kopyala' : 'Kodu Kopyala'}
-          </button>
         </div>
-      </div>
+      )}
 
       {/* Privacy PIN Lock & PWA Install */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">

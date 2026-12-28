@@ -31,6 +31,20 @@ import type {
 const BUCKET = 'memory-photos';
 const signedUrlCache = new Map<string, { url: string; expiresAt: number }>();
 
+const ALLOWED_NAME_EMAIL_MAP: Record<string, string> = {
+  taha: 'taha@tahasude.app',
+  asude: 'asude@tahasude.app',
+};
+
+function resolveAllowedEmail(rawName: string): string {
+  const key = rawName.trim().toLocaleLowerCase('tr-TR');
+  const email = ALLOWED_NAME_EMAIL_MAP[key];
+  if (!email) {
+    throw new Error('Yalnızca Taha veya Asude giriş yapabilir.');
+  }
+  return email;
+}
+
 function mustClient() {
   if (!supabase) throw new Error('Supabase yapılandırılmamış.');
   return supabase;
@@ -101,26 +115,20 @@ export class SupabaseDataService implements DataService {
     };
   }
 
-  async signUp(email: string, password: string, displayName: string): Promise<SessionState> {
-    const client = mustClient();
-    const { data, error } = await client.auth.signUp({
-      email,
-      password,
-      options: { data: { display_name: displayName } },
-    });
-    if (error) throw error;
-    if (data.user && !data.session) {
-      throw new Error(
-        'CONFIRM_EMAIL: Hesabınız oluşturuldu! E-posta kutunuzdaki onay linkine tıklayıp ardından Giriş Yap sekmesinden giriş yapın.',
-      );
-    }
-    return this.getSession();
+  async signUp(): Promise<SessionState> {
+    throw new Error('Yeni kayıt kapalıdır.');
   }
 
-  async signIn(email: string, password: string): Promise<SessionState> {
+  async signIn(nameInput: string, password: string): Promise<SessionState> {
     const client = mustClient();
+    const email = resolveAllowedEmail(nameInput);
     const { error } = await client.auth.signInWithPassword({ email, password });
-    if (error) throw error;
+    if (error) {
+      if (/invalid login credentials/i.test(error.message)) {
+        throw new Error('İsim veya şifre hatalı.');
+      }
+      throw error;
+    }
     return this.getSession();
   }
 
