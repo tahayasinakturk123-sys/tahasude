@@ -32,6 +32,13 @@ import type {
 
 const BUCKET = 'memory-photos';
 const signedUrlCache = new Map<string, { url: string; expiresAt: number }>();
+let cachedSession: SessionState | null = null;
+let sessionExpiresAt = 0;
+
+function invalidateSessionCache() {
+  cachedSession = null;
+  sessionExpiresAt = 0;
+}
 
 const ALLOWED_NAME_EMAIL_MAP: Record<string, string> = {
   taha: 'taha@tahasude.app',
@@ -64,29 +71,66 @@ async function getSignedPhotoUrl(path: string | null): Promise<string | undefine
   return data.signedUrl;
 }
 
+async function getSignedPhotoUrlsBatch(
+  paths: Array<string | null | undefined>,
+): Promise<Map<string, string>> {
+  const result = new Map<string, string>();
+  const missing: string[] = [];
+  const seen = new Set<string>();
+  const now = Date.now();
+
+  for (const p of paths) {
+    if (!p || seen.has(p)) continue;
+    seen.add(p);
+    if (p.startsWith('http') || p.startsWith('data:')) {
+      result.set(p, p);
+      continue;
+    }
+    const cached = signedUrlCache.get(p);
+    if (cached && cached.expiresAt > now + 60_000) {
+      result.set(p, cached.url);
+    } else {
+      missing.push(p);
+    }
+  }
+
+  if (missing.length === 0) return result;
+  const client = mustClient();
+  const { data, error } = await client.storage.from(BUCKET).createSignedUrls(missing, 3600);
+  if (!error && Array.isArray(data)) {
+    const expiresAt = now + 3600_000;
+    for (const item of data) {
+      if (item.path && item.signedUrl) {
+        signedUrlCache.set(item.path, { url: item.signedUrl, expiresAt });
+        result.set(item.path, item.signedUrl);
+      }
+    }
+  }
+  return result;
+}
+
 export class SupabaseDataService implements DataService {
   readonly mode = 'supabase' as const;
 
   async getSession(): Promise<SessionState> {
+    if (cachedSession && sessionExpiresAt > Date.now()) {
+      return cachedSession;
+    }
     const client = mustClient();
     const { data: authData } = await client.auth.getUser();
     const user = authData.user;
-    if (!user) return { mode: 'supabase', user: null, couple: null, members: [] };
+    if (!user) {
+      invalidateSessionCache();
+      return { mode: 'supabase', user: null, couple: null, members: [] };
+    }
 
-    const { data: profile } = await client
-      .from('profiles')
-      .select('id, display_name, avatar_color')
-      .eq('id', user.id)
-      .maybeSingle();
-
-    const { data: membership } = await client
-      .from('couple_members')
-      .select('couple_id')
-      .eq('user_id', user.id)
-      .maybeSingle();
+    const [{ data: profile }, { data: membership }] = await Promise.all([
+      client.from('profiles').select('id, display_name, avatar_color').eq('id', user.id).maybeSingle(),
+      client.from('couple_members').select('couple_id').eq('user_id', user.id).maybeSingle(),
+    ]);
 
     if (!membership?.couple_id) {
-      return {
+      const state: SessionState = {
         mode: 'supabase',
         user: {
           id: user.id,
@@ -97,6 +141,9 @@ export class SupabaseDataService implements DataService {
         couple: null,
         members: [],
       };
+      cachedSession = state;
+      sessionExpiresAt = Date.now() + 60_000;
+      return state;
     }
 
     const [{ data: couple }, { data: members }] = await Promise.all([
@@ -104,7 +151,7 @@ export class SupabaseDataService implements DataService {
       client.from('couple_members').select('*').eq('couple_id', membership.couple_id).order('joined_at'),
     ]);
 
-    return {
+    const state: SessionState = {
       mode: 'supabase',
       user: {
         id: user.id,
@@ -115,6 +162,9 @@ export class SupabaseDataService implements DataService {
       couple: (couple as Couple) || null,
       members: (members as CoupleMember[]) || [],
     };
+    cachedSession = state;
+    sessionExpiresAt = Date.now() + 60_000;
+    return state;
   }
 
   async signUp(): Promise<SessionState> {
@@ -122,6 +172,7 @@ export class SupabaseDataService implements DataService {
   }
 
   async signIn(nameInput: string, password: string): Promise<SessionState> {
+    invalidateSessionCache();
     const client = mustClient();
     const email = resolveAllowedEmail(nameInput);
     const { error } = await client.auth.signInWithPassword({ email, password });
@@ -136,6 +187,7 @@ export class SupabaseDataService implements DataService {
 
   async signOut(): Promise<void> {
     signedUrlCache.clear();
+    invalidateSessionCache();
     await mustClient().auth.signOut();
   }
 
@@ -144,6 +196,7 @@ export class SupabaseDataService implements DataService {
     relationship_start_date: string;
     partner1Name: string;
   }): Promise<SessionState> {
+    invalidateSessionCache();
     const client = mustClient();
     const { error } = await client.rpc('create_couple_space', {
       p_name: params.name,
@@ -155,6 +208,7 @@ export class SupabaseDataService implements DataService {
   }
 
   async joinCoupleByCode(inviteCode: string, displayName: string): Promise<SessionState> {
+    invalidateSessionCache();
     const client = mustClient();
     const { error } = await client.rpc('join_couple_by_code', {
       p_invite_code: inviteCode,
@@ -175,6 +229,7 @@ export class SupabaseDataService implements DataService {
       .select('*')
       .single();
     if (error) throw error;
+    invalidateSessionCache();
     return data as Couple;
   }
 
@@ -182,6 +237,7 @@ export class SupabaseDataService implements DataService {
     const client = mustClient();
     await client.from('profiles').update({ display_name: displayName }).eq('id', userId);
     await client.from('couple_members').update({ display_name: displayName }).eq('user_id', userId);
+    invalidateSessionCache();
   }
 
   async listYears(coupleId: string): Promise<YearRecord[]> {
@@ -354,12 +410,11 @@ export class SupabaseDataService implements DataService {
       .order('created_at', { ascending: false });
     if (error) throw error;
     const rows = (data as MemoryPhoto[]) || [];
-    return Promise.all(
-      rows.map(async (p) => ({
-        ...p,
-        resolved_url: await getSignedPhotoUrl(p.storage_path),
-      })),
-    );
+    const urls = await getSignedPhotoUrlsBatch(rows.map((p) => p.storage_path));
+    return rows.map((p) => ({
+      ...p,
+      resolved_url: urls.get(p.storage_path),
+    }));
   }
 
   async uploadPhoto(input: UploadPhotoInput): Promise<MemoryPhoto> {
@@ -427,12 +482,11 @@ export class SupabaseDataService implements DataService {
       .order('created_at', { ascending: false });
     if (error) throw error;
     const rows = (data as VoiceNote[]) || [];
-    return Promise.all(
-      rows.map(async (n) => ({
-        ...n,
-        resolved_url: await getSignedPhotoUrl(n.storage_path),
-      })),
-    );
+    const urls = await getSignedPhotoUrlsBatch(rows.map((n) => n.storage_path));
+    return rows.map((n) => ({
+      ...n,
+      resolved_url: urls.get(n.storage_path),
+    }));
   }
 
   async uploadVoiceNote(input: UploadVoiceNoteInput): Promise<VoiceNote> {
@@ -480,13 +534,14 @@ export class SupabaseDataService implements DataService {
       .order('created_at', { ascending: false });
     if (error) throw error;
     const rows = (data as YearlyGoal[]) || [];
-    return Promise.all(
-      rows.map(async (g) => ({
-        ...g,
-        cover_photo_url: await getSignedPhotoUrl(g.cover_photo_path),
-        completion_photo_url: await getSignedPhotoUrl(g.completion_photo_path),
-      })),
+    const urls = await getSignedPhotoUrlsBatch(
+      rows.flatMap((g) => [g.cover_photo_path, g.completion_photo_path]),
     );
+    return rows.map((g) => ({
+      ...g,
+      cover_photo_url: g.cover_photo_path ? urls.get(g.cover_photo_path) : undefined,
+      completion_photo_url: g.completion_photo_path ? urls.get(g.completion_photo_path) : undefined,
+    }));
   }
 
   async listAllGoals(coupleId: string): Promise<YearlyGoal[]> {
@@ -496,13 +551,14 @@ export class SupabaseDataService implements DataService {
       .eq('couple_id', coupleId);
     if (error) throw error;
     const rows = (data as YearlyGoal[]) || [];
-    return Promise.all(
-      rows.map(async (g) => ({
-        ...g,
-        cover_photo_url: await getSignedPhotoUrl(g.cover_photo_path),
-        completion_photo_url: await getSignedPhotoUrl(g.completion_photo_path),
-      })),
+    const urls = await getSignedPhotoUrlsBatch(
+      rows.flatMap((g) => [g.cover_photo_path, g.completion_photo_path]),
     );
+    return rows.map((g) => ({
+      ...g,
+      cover_photo_url: g.cover_photo_path ? urls.get(g.cover_photo_path) : undefined,
+      completion_photo_url: g.completion_photo_path ? urls.get(g.completion_photo_path) : undefined,
+    }));
   }
 
   async saveGoal(input: SaveGoalInput): Promise<YearlyGoal> {

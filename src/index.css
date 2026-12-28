@@ -22,7 +22,6 @@
       radial-gradient(at 0% 0%, rgba(249, 220, 230, 0.42) 0px, transparent 52%),
       radial-gradient(at 100% 10%, rgba(228, 219, 250, 0.45) 0px, transparent 48%),
       radial-gradient(at 50% 100%, rgba(246, 240, 230, 0.65) 0px, transparent 55%);
-    background-attachment: fixed;
     overflow-x: hidden;
   }
 
@@ -54,11 +53,11 @@
 
 @layer components {
   .glass-card {
-    @apply rounded-2xl border border-white/75 bg-white/75 backdrop-blur-md shadow-sm transition-all duration-300 dark:border-white/10 dark:bg-night-800/75 sm:rounded-3xl sm:bg-white/65 sm:backdrop-blur-xl sm:shadow-glass sm:dark:bg-night-800/65 sm:dark:shadow-glass-dark;
+    @apply rounded-2xl border border-white/80 bg-white/90 shadow-sm transition-transform duration-200 dark:border-white/10 dark:bg-night-800/90 sm:rounded-3xl sm:bg-white/75 sm:backdrop-blur-md sm:shadow-glass sm:dark:bg-night-800/75 sm:dark:shadow-glass-dark;
   }
 
   .glass-card-hover {
-    @apply glass-card hover:-translate-y-1 hover:border-blush-200/90 hover:bg-white/85 hover:shadow-soft active:scale-[0.985] dark:hover:border-blush-400/25 dark:hover:bg-night-800/85;
+    @apply glass-card hover:-translate-y-1 hover:border-blush-200/90 hover:shadow-soft active:scale-[0.985] dark:hover:border-blush-400/25 sm:hover:bg-white/90 sm:dark:hover:bg-night-800/90;
   }
 
   .card-spotlight {
@@ -123,15 +122,12 @@
 
   .text-gradient-romantic {
     background: linear-gradient(120deg, #D46E94 0%, #8F73D8 48%, #E593B0 100%);
-    background-size: 200% auto;
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
-    animation: gradientShift 7s ease-in-out infinite;
   }
   .dark .text-gradient-romantic {
     background: linear-gradient(120deg, #F9DCE6 0%, #CFC0F5 50%, #F2BFD1 100%);
-    background-size: 200% auto;
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
@@ -412,15 +408,15 @@
 }
 
 .animate-route-enter {
-  animation: routeEnter 0.4s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation: routeEnter 0.26s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .animate-tab-enter {
-  animation: tabEnter 0.32s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation: tabEnter 0.22s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .animate-card-enter {
-  animation: cardEnter 0.44s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation: cardEnter 0.32s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .animate-sheet-up {
@@ -448,7 +444,10 @@
 }
 
 .animate-shimmer-ring {
-  animation: shimmerRing 3s ease-in-out infinite;
+  box-shadow: 0 0 0 2px rgba(229, 147, 176, 0.28);
+}
+.dark .animate-shimmer-ring {
+  box-shadow: 0 0 0 2px rgba(176, 154, 233, 0.24);
 }
 
 .animate-shake {

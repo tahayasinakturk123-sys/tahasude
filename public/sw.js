@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bizim-kucuk-evrenimiz-v3';
+const CACHE_NAME = 'bizim-kucuk-evrenimiz-v4';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

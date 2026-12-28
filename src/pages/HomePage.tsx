@@ -21,19 +21,18 @@ import {
 import { useUniverse } from '../context/UniverseContext';
 import { dataService } from '../lib/storage';
 import {
-  computeTimeTogether,
   formatTurkishDate,
   formatTurkishDateTime,
   getTodayIso,
   getTotalDaysInYear,
   getYearFromIso,
-  pad2,
   trPossessive,
 } from '../lib/dateUtils';
 import { triggerFloatingHearts, triggerSparkleBurst } from '../lib/confetti';
 import { MOODS, ROMANTIC_SAVE_MESSAGES } from '../lib/constants';
 import { AnniversaryBanner } from '../components/AnniversaryBanner';
 import { LoveNudgeCard } from '../components/LoveNudgeCard';
+import { TimeTogetherCounter } from '../components/TimeTogetherCounter';
 import type { DailyMemory, MemoryPhoto } from '../types';
 
 function handleCardMouseMove(e: React.MouseEvent<HTMLElement>) {
@@ -61,16 +60,9 @@ export const HomePage: React.FC = () => {
   } | null>(null);
   const [allMemories, setAllMemories] = useState<DailyMemory[]>([]);
   const [allPhotos, setAllPhotos] = useState<MemoryPhoto[]>([]);
-  const [, setNowTick] = useState(0);
   const [loveNoteIdx, setLoveNoteIdx] = useState(0);
 
-  useEffect(() => {
-    const timer = window.setInterval(() => setNowTick((t) => t + 1), 1000);
-    return () => clearInterval(timer);
-  }, []);
-
   const startIso = couple?.relationship_start_date || '2026-01-20T23:22';
-  const timeTogether = computeTimeTogether(startIso);
 
   const todayIso = getTodayIso();
   const targetJournalDate = useMemo(() => {
@@ -115,9 +107,8 @@ export const HomePage: React.FC = () => {
     let cancelled = false;
 
     (async () => {
-      const [memoriesAll, yearMemories, goals, photos, years, spontaneous, activities] = await Promise.all([
+      const [memoriesAll, goals, photos, years, spontaneous, activities] = await Promise.all([
         dataService.listMemoriesForCouple(couple.id),
-        dataService.listMemoriesForYear(couple.id, activeYear.id),
         dataService.listGoals(couple.id, activeYear.id),
         dataService.listPhotos(couple.id),
         dataService.listYears(couple.id),
@@ -126,6 +117,7 @@ export const HomePage: React.FC = () => {
       ]);
       if (cancelled) return;
 
+      const yearMemories = memoriesAll.filter((m) => m.year_id === activeYear.id);
       const sharedWithContent = memoriesAll.filter(
         (m) =>
           m.visibility === 'shared' &&
@@ -261,17 +253,7 @@ export const HomePage: React.FC = () => {
           <div className="text-[11px] font-medium uppercase tracking-wider text-stone-500 dark:text-stone-400">
             {formatTurkishDateTime(startIso)}&rsquo;den beri
           </div>
-          <div className="text-sm font-semibold tabular-nums text-stone-800 dark:text-stone-100">
-            {timeTogether.isFuture
-              ? `${timeTogether.days} gün `
-              : `${timeTogether.years > 0 ? `${timeTogether.years} yıl ` : ''}${timeTogether.months > 0 ? `${timeTogether.months} ay ` : ''}${timeTogether.days} gün `}
-            <span className="font-mono text-xs font-semibold text-blush-500 dark:text-blush-300">
-              {pad2(timeTogether.hours)}:{pad2(timeTogether.minutes)}:{pad2(timeTogether.seconds)}
-            </span>
-          </div>
-          <div className="text-[10px] text-stone-400 dark:text-stone-500">
-            Toplam {timeTogether.totalDays} gün birlikte ♥
-          </div>
+          <TimeTogetherCounter startIso={startIso} />
         </div>
       </button>
       </div>
@@ -284,8 +266,20 @@ export const HomePage: React.FC = () => {
 
       {/* Hero Welcome Banner */}
       <section className="glass-card relative overflow-hidden p-5 sm:p-10">
-        <div className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-blush-200/45 opacity-60 blur-3xl animate-float-slow dark:bg-blush-500/15 sm:h-56 sm:w-56 sm:opacity-100" />
-        <div className="pointer-events-none absolute -bottom-16 left-12 h-48 w-48 rounded-full bg-lavender-200/45 opacity-60 blur-3xl animate-float-slower dark:bg-lavender-500/15 sm:h-56 sm:w-56 sm:opacity-100" />
+        <div
+          className="pointer-events-none absolute -right-16 -top-16 h-64 w-64"
+          style={{
+            background: 'radial-gradient(circle, rgba(242, 191, 209, 0.28) 0%, transparent 70%)',
+          }}
+          aria-hidden="true"
+        />
+        <div
+          className="pointer-events-none absolute -bottom-20 left-8 h-64 w-64"
+          style={{
+            background: 'radial-gradient(circle, rgba(207, 192, 245, 0.28) 0%, transparent 70%)',
+          }}
+          aria-hidden="true"
+        />
 
         <div className="relative z-10 max-w-2xl">
           <button
@@ -415,6 +409,8 @@ export const HomePage: React.FC = () => {
                 <img
                   src={flashback.photo.resolved_url}
                   alt={flashback.photo.caption || 'Geçmiş anı'}
+                  loading="lazy"
+                  decoding="async"
                   className="h-52 w-full object-cover transition-transform duration-500 hover:scale-105 md:h-full"
                 />
               </div>

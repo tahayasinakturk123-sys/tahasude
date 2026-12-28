@@ -239,7 +239,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       {/* Main Content Area */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Mobile Top Bar (iOS native-feel frosted header with safe-area notch support) */}
-        <header className="sticky top-0 z-30 flex select-none items-center justify-between border-b border-stone-200/50 bg-cream-50/80 px-4 pb-2.5 pt-[max(0.65rem,env(safe-area-inset-top))] backdrop-blur-2xl dark:border-white/10 dark:bg-night-950/80 lg:hidden">
+        <header className="sticky top-0 z-30 flex select-none items-center justify-between border-b border-stone-200/50 bg-cream-50/90 px-4 pb-2.5 pt-[max(0.65rem,env(safe-area-inset-top))] backdrop-blur-md dark:border-white/10 dark:bg-night-950/90 lg:hidden">
           <button
             type="button"
             onClick={() => navigate('home')}
@@ -304,7 +304,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       </div>
 
       {/* Mobile Bottom Navigation (iOS frosted tab bar) */}
-      <nav className="fixed bottom-0 left-0 right-0 z-30 flex select-none items-center justify-around border-t border-stone-200/55 bg-cream-50/85 px-2 pb-[max(0.55rem,env(safe-area-inset-bottom))] pt-1.5 backdrop-blur-2xl dark:border-white/10 dark:bg-night-950/85 lg:hidden">
+      <nav className="fixed bottom-0 left-0 right-0 z-30 flex select-none items-center justify-around border-t border-stone-200/55 bg-cream-50/90 px-2 pb-[max(0.55rem,env(safe-area-inset-bottom))] pt-1.5 backdrop-blur-md dark:border-white/10 dark:bg-night-950/90 lg:hidden">
         {MOBILE_PRIMARY.map((key) => {
           const item = NAV_ITEMS.find((n) => n.key === key)!;
           const Icon = item.icon;

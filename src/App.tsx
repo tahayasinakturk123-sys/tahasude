@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { Heart } from 'lucide-react';
 import { UniverseProvider, useUniverse } from './context/UniverseContext';
 import { AuthOnboarding } from './components/AuthOnboarding';
@@ -7,17 +7,26 @@ import { ConfirmDialog } from './components/ConfirmDialog';
 import { ToastContainer } from './components/ToastContainer';
 import { PinLockScreen } from './components/PinLockScreen';
 import { HomePage } from './pages/HomePage';
-import { JournalPage } from './pages/JournalPage';
-import { FilmstripPage } from './pages/FilmstripPage';
-import { CalendarPage } from './pages/CalendarPage';
-import { GoalsPage } from './pages/GoalsPage';
-import { SpontaneousPage } from './pages/SpontaneousPage';
-import { GalleryPage } from './pages/GalleryPage';
-import { MoviePage } from './pages/MoviePage';
-import { StatsPage } from './pages/StatsPage';
-import { ArchivePage } from './pages/ArchivePage';
-import { ExtrasPage } from './pages/ExtrasPage';
-import { SettingsPage } from './pages/SettingsPage';
+
+// Lazy-load secondary pages so initial iPhone load stays tiny & fast
+const JournalPage = lazy(() => import('./pages/JournalPage').then((m) => ({ default: m.JournalPage })));
+const FilmstripPage = lazy(() => import('./pages/FilmstripPage').then((m) => ({ default: m.FilmstripPage })));
+const CalendarPage = lazy(() => import('./pages/CalendarPage').then((m) => ({ default: m.CalendarPage })));
+const GoalsPage = lazy(() => import('./pages/GoalsPage').then((m) => ({ default: m.GoalsPage })));
+const SpontaneousPage = lazy(() => import('./pages/SpontaneousPage').then((m) => ({ default: m.SpontaneousPage })));
+const GalleryPage = lazy(() => import('./pages/GalleryPage').then((m) => ({ default: m.GalleryPage })));
+const MoviePage = lazy(() => import('./pages/MoviePage').then((m) => ({ default: m.MoviePage })));
+const StatsPage = lazy(() => import('./pages/StatsPage').then((m) => ({ default: m.StatsPage })));
+const ArchivePage = lazy(() => import('./pages/ArchivePage').then((m) => ({ default: m.ArchivePage })));
+const ExtrasPage = lazy(() => import('./pages/ExtrasPage').then((m) => ({ default: m.ExtrasPage })));
+const SettingsPage = lazy(() => import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })));
+
+const PageFallback: React.FC = () => (
+  <div className="glass-card flex min-h-[180px] flex-col items-center justify-center gap-2.5 p-8">
+    <Heart className="h-6 w-6 fill-blush-300 text-blush-300 animate-heartbeat" />
+    <span className="text-xs font-medium text-stone-400">Yükleniyor...</span>
+  </div>
+);
 
 const AppContent: React.FC = () => {
   const { loading, couple, route, pinEnabled, pinLocked } = useUniverse();
@@ -84,7 +93,9 @@ const AppContent: React.FC = () => {
 
   return (
     <>
-      <Layout>{page}</Layout>
+      <Layout>
+        <Suspense fallback={<PageFallback />}>{page}</Suspense>
+      </Layout>
       <ConfirmDialog />
       <ToastContainer />
     </>
