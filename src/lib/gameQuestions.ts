@@ -498,3 +498,240 @@ export const FIVE_SECOND_PROMPTS: string[] = [
   'Mutfakta birlikte pişirebileceğimiz 3 şey!',
   'Yarın hiç iş/okul olmasa yapacağımız 3 şey!',
 ];
+
+// ============================================================================
+// "CÜMLEMİ TAMAMLA" (75 half-sentences across 5 categories)
+// ============================================================================
+export type SentenceCategory =
+  | 'all'
+  | 'taha'
+  | 'asude'
+  | 'funny'
+  | 'romantic'
+  | 'wild'
+  | 'custom'
+  | 'waiting';
+
+export interface SentencePromptItem {
+  id: string;
+  category: 'taha' | 'asude' | 'funny' | 'romantic' | 'wild';
+  prompt: string;
+}
+
+export const SENTENCE_CATEGORIES: Array<{
+  id: Exclude<SentenceCategory, 'custom' | 'waiting'>;
+  label: string;
+}> = [
+  { id: 'all', label: 'Tümü' },
+  { id: 'taha', label: 'Taha Hakkında 💙' },
+  { id: 'asude', label: 'Asude Hakkında 💕' },
+  { id: 'funny', label: 'Biz & Komik 😂' },
+  { id: 'romantic', label: 'Romantik & Derin 🌙' },
+  { id: 'wild', label: 'Çılgın Senaryolar 🎲' },
+];
+
+export const FINISH_SENTENCE_PROMPTS: SentencePromptItem[] = [
+  // Taha Hakkında (15)
+  { id: 'th1', category: 'taha', prompt: 'Taha sabah uyanınca ilk olarak...' },
+  { id: 'th2', category: 'taha', prompt: 'Taha çok acıktığında bir anda...' },
+  { id: 'th3', category: 'taha', prompt: 'Taha kıskandığında çaktırmadan...' },
+  { id: 'th4', category: 'taha', prompt: 'Taha Asude’yi görünce hemen...' },
+  { id: 'th5', category: 'taha', prompt: 'Taha’nın en sevdiği bahane genellikle...' },
+  { id: 'th6', category: 'taha', prompt: 'Taha sinirlenince onu saniyede yumuşatan şey...' },
+  { id: 'th7', category: 'taha', prompt: 'Taha mesaj yazarken hep...' },
+  { id: 'th8', category: 'taha', prompt: 'Taha bir kafede menüyü açınca kesin...' },
+  { id: 'th9', category: 'taha', prompt: 'Taha’nın gizlice çok sevdiği şey aslında...' },
+  { id: 'th10', category: 'taha', prompt: 'Taha mutlu olunca belli etmeden...' },
+  { id: 'th11', category: 'taha', prompt: 'Taha film izlerken 20. dakikada...' },
+  { id: 'th12', category: 'taha', prompt: 'Taha romantik bir sürpriz yapmaya çalışınca...' },
+  { id: 'th13', category: 'taha', prompt: 'Taha’nın en sık kurduğu cümle...' },
+  { id: 'th14', category: 'taha', prompt: 'Taha telefonu eline aldığında ilk...' },
+  { id: 'th15', category: 'taha', prompt: 'Taha’nın en tatlı garip alışkanlığı...' },
+
+  // Asude Hakkında (15)
+  { id: 'as1', category: 'asude', prompt: 'Asude sabah uyanınca ilk olarak...' },
+  { id: 'as2', category: 'asude', prompt: 'Asude trip atmaya başlayınca...' },
+  { id: 'as3', category: 'asude', prompt: 'Asude çok heyecanlandığında bir anda...' },
+  { id: 'as4', category: 'asude', prompt: 'Asude Taha’ya kızsa bile 5 dakika sonra...' },
+  { id: 'as5', category: 'asude', prompt: 'Asude fotoğraf çekilirken kesin...' },
+  { id: 'as6', category: 'asude', prompt: 'Asude’nin "fark etmez" demesi aslında...' },
+  { id: 'as7', category: 'asude', prompt: 'Asude tatlı görünce gözleri hemen...' },
+  { id: 'as8', category: 'asude', prompt: 'Asude alışverişte "sadece bakacağım" deyip...' },
+  { id: 'as9', category: 'asude', prompt: 'Asude üşüyünce hemen...' },
+  { id: 'as10', category: 'asude', prompt: 'Asude’nin en tatlı sakarlık hâli...' },
+  { id: 'as11', category: 'asude', prompt: 'Asude dedikodu anlatmaya başlarken ilk...' },
+  { id: 'as12', category: 'asude', prompt: 'Asude uykusu gelince birden...' },
+  { id: 'as13', category: 'asude', prompt: 'Asude’yi anında güldüren şey...' },
+  { id: 'as14', category: 'asude', prompt: 'Asude kahvesini eline alınca...' },
+  { id: 'as15', category: 'asude', prompt: 'Asude’nin en çok yakıştığı an...' },
+
+  // Biz & Komik (15)
+  { id: 'fn1', category: 'funny', prompt: 'Bizi dışarıdan izleyen biri ilk olarak...' },
+  { id: 'fn2', category: 'funny', prompt: 'İkimiz aynı anda acıkınca ortam...' },
+  { id: 'fn3', category: 'funny', prompt: 'Bizim en saçma tartışma konumuz genelde...' },
+  { id: 'fn4', category: 'funny', prompt: 'Restoranda ne yiyeceğimize karar verirken...' },
+  { id: 'fn5', category: 'funny', prompt: 'İkimiz mutfağa girsek 10 dakika sonra...' },
+  { id: 'fn6', category: 'funny', prompt: 'Bizi en iyi özetleyen 3 kelimelik kaos...' },
+  { id: 'fn7', category: 'funny', prompt: 'Aramızda "5 dakikaya çıkıyorum" demek aslında...' },
+  { id: 'fn8', category: 'funny', prompt: 'İkimiz aynı şarkıyı arabada söylesek...' },
+  { id: 'fn9', category: 'funny', prompt: 'Telefondan ayrı kaldığımızda ikimiz de...' },
+  { id: 'fn10', category: 'funny', prompt: 'Bizim ilişkimizin gizli parolası bence...' },
+  { id: 'fn11', category: 'funny', prompt: 'Birlikte dizi seçmeye çalışınca genellikle...' },
+  { id: 'fn12', category: 'funny', prompt: 'Fotoğraf çekerken "bunu çekmeden yemeyelim" dediğimizde...' },
+  { id: 'fn13', category: 'funny', prompt: 'Bizim birlikte en çok güldüğümüz saçma şey...' },
+  { id: 'fn14', category: 'funny', prompt: 'Kısa süreliğine konuşmayıp sonra barıştığımızda...' },
+  { id: 'fn15', category: 'funny', prompt: 'İkimiz bir yarışmaya katılsak kesin elenme sebebimiz...' },
+
+  // Romantik & Derin (15)
+  { id: 'rm1', category: 'romantic', prompt: 'Senin yanında kendimi en çok...' },
+  { id: 'rm2', category: 'romantic', prompt: 'Beni sana tekrar tekrar âşık eden şey...' },
+  { id: 'rm3', category: 'romantic', prompt: 'İlk el ele tutuştuğumuzda içimden...' },
+  { id: 'rm4', category: 'romantic', prompt: 'Bana göre bizim hikâyemizin en güzel bölümü...' },
+  { id: 'rm5', category: 'romantic', prompt: 'Seni en çok özlediğim anlarda aklıma...' },
+  { id: 'rm6', category: 'romantic', prompt: 'Sana bir gün sürpriz yapsam içinde mutlaka...' },
+  { id: 'rm7', category: 'romantic', prompt: 'Yıllar sonra bu günü hatırladığımda ilk...' },
+  { id: 'rm8', category: 'romantic', prompt: 'Gözlerinin içine baktığımda hissettiğim şey...' },
+  { id: 'rm9', category: 'romantic', prompt: 'Birlikte yaşlanırken en çok...' },
+  { id: 'rm10', category: 'romantic', prompt: 'Senden duyduğumda eridiğim o cümle...' },
+  { id: 'rm11', category: 'romantic', prompt: 'Kötü bir günümde bana en iyi gelen şeyin...' },
+  { id: 'rm12', category: 'romantic', prompt: 'Seninle aynı evde yaşasak sabahlarımız...' },
+  { id: 'rm13', category: 'romantic', prompt: 'Sana hiç unutamayacağım bir teşekkür borcum var çünkü...' },
+  { id: 'rm14', category: 'romantic', prompt: 'Birlikte izlediğimiz en huzurlu an...' },
+  { id: 'rm15', category: 'romantic', prompt: 'Aşkımızın bana öğrettiği en güzel şey...' },
+
+  // Çılgın Senaryolar (15)
+  { id: 'wl1', category: 'wild', prompt: 'Yarın ikimize 10 milyon TL çıksa ilk olarak...' },
+  { id: 'wl2', category: 'wild', prompt: 'Bir anda ıssız bir adaya düşsek ilk...' },
+  { id: 'wl3', category: 'wild', prompt: 'Bir günlüğüne görünmez olsak ikimiz...' },
+  { id: 'wl4', category: 'wild', prompt: 'Zaman makinemiz olsa ilk gideceğimiz tarih...' },
+  { id: 'wl5', category: 'wild', prompt: 'Bizi anlatan Netflix dizisinin ilk bölüm adı...' },
+  { id: 'wl6', category: 'wild', prompt: 'Yarın sabah kendimizi Tokyo’da bulsak ilk...' },
+  { id: 'wl7', category: 'wild', prompt: 'İkimizin de süper gücü olsa benimki...' },
+  { id: 'wl8', category: 'wild', prompt: 'Birlikte bir dükkân açsak satacağımız şey...' },
+  { id: 'wl9', category: 'wild', prompt: 'Gece 03:00’te evden kaçıp yapacağımız en deli şey...' },
+  { id: 'wl10', category: 'wild', prompt: 'Zombi istilası çıksa Taha ve Asude’nin planı...' },
+  { id: 'wl11', category: 'wild', prompt: 'Bir günlüğüne tüm kurallar kalksa birlikte...' },
+  { id: 'wl12', category: 'wild', prompt: 'Birlikte şarkı çıkarsak grubumuzun adı...' },
+  { id: 'wl13', category: 'wild', prompt: 'Bir hafta boyunca hiç telefonumuz olmasa...' },
+  { id: 'wl14', category: 'wild', prompt: 'Ünlü olsak magazin başlığımız kesin...' },
+  { id: 'wl15', category: 'wild', prompt: 'Uzaya gitme şansımız olsa yanımıza alacağımız tek şey...' },
+];
+
+// ============================================================================
+// "1'DEN 10'A PUANLA" (75 topics across 5 categories)
+// ============================================================================
+export type RateCategory =
+  | 'all'
+  | 'food'
+  | 'love'
+  | 'daily'
+  | 'hottakes'
+  | 'travel'
+  | 'custom'
+  | 'waiting';
+
+export interface RateTopicItem {
+  id: string;
+  category: 'food' | 'love' | 'daily' | 'hottakes' | 'travel';
+  topic: string;
+  emoji: string;
+}
+
+export const RATE_CATEGORIES: Array<{
+  id: Exclude<RateCategory, 'custom' | 'waiting'>;
+  label: string;
+}> = [
+  { id: 'all', label: 'Tümü' },
+  { id: 'food', label: 'Yemek & Lezzet 🍕' },
+  { id: 'love', label: 'İlişki & Aşk 💕' },
+  { id: 'daily', label: 'Günlük Hayat ☕' },
+  { id: 'hottakes', label: 'Hot Takes 🔥' },
+  { id: 'travel', label: 'Tatil & Eğlence ✈️' },
+];
+
+export const RATE_SCALE_TOPICS: RateTopicItem[] = [
+  // Yemek & Lezzet (15)
+  { id: 'fd1', category: 'food', emoji: '🍍', topic: 'Ananaslı pizza' },
+  { id: 'fd2', category: 'food', emoji: '🍦', topic: 'Kışın dondurma yemek' },
+  { id: 'fd3', category: 'food', emoji: '🥣', topic: 'Gece 03:00’te çorba içmek' },
+  { id: 'fd4', category: 'food', emoji: '🍟', topic: 'Patates kızartmasını dondurmaya batırmak' },
+  { id: 'fd5', category: 'food', emoji: '🍣', topic: 'Sushi ve çiğ balık' },
+  { id: 'fd6', category: 'food', emoji: '🌯', topic: 'Çiğ köfte + bol acı sos' },
+  { id: 'fd7', category: 'food', emoji: '🍳', topic: 'Pazar günü uzun serpme kahvaltı' },
+  { id: 'fd8', category: 'food', emoji: '☕', topic: 'Şekersiz sade Türk kahvesi' },
+  { id: 'fd9', category: 'food', emoji: '🍫', topic: 'Tatlıdan sonra hemen tuzlu yemek' },
+  { id: 'fd10', category: 'food', emoji: '🍜', topic: 'Hazır noodle gecesi' },
+  { id: 'fd11', category: 'food', emoji: '🧄', topic: 'Sarımsaklı sos ve bol soğan' },
+  { id: 'fd12', category: 'food', emoji: '🥞', topic: 'Akşam yemeği yerine kahvaltı yemek' },
+  { id: 'fd13', category: 'food', emoji: '🧋', topic: 'Bubble tea / soğuk süslü içecekler' },
+  { id: 'fd14', category: 'food', emoji: '🍕', topic: 'Ertesi gün soğuk pizza yemek' },
+  { id: 'fd15', category: 'food', emoji: '🥒', topic: 'Turşu suyu içmek' },
+
+  // İlişki & Aşk (15)
+  { id: 'lv1', category: 'love', emoji: '👯', topic: 'Çift kombini (uyumlu kıyafet) giymek' },
+  { id: 'lv2', category: 'love', emoji: '💐', topic: 'Durup dururken sürpriz çiçek almak' },
+  { id: 'lv3', category: 'love', emoji: '💌', topic: 'Uzun el yazısı aşk mektubu' },
+  { id: 'lv4', category: 'love', emoji: '📱', topic: 'Günde 10 kez görüntülü aramak' },
+  { id: 'lv5', category: 'love', emoji: '🎬', topic: 'Aynı filmi 5. kez birlikte izlemek' },
+  { id: 'lv6', category: 'love', emoji: '🌧️', topic: 'Yağmurda şemsiyesiz yürümek' },
+  { id: 'lv7', category: 'love', emoji: '🤗', topic: 'Baş başayken hiç konuşmadan sarılmak' },
+  { id: 'lv8', category: 'love', emoji: '🎂', topic: 'Her ay dönümünü kutlamak' },
+  { id: 'lv9', category: 'love', emoji: '📸', topic: 'Her buluşmada 50 tane selfie çekmek' },
+  { id: 'lv10', category: 'love', emoji: '🐾', topic: 'Birlikte kedi veya köpek sahiplenmek' },
+  { id: 'lv11', category: 'love', emoji: '🌅', topic: 'Alarm kurup gün doğumunu izlemek' },
+  { id: 'lv12', category: 'love', emoji: '🎶', topic: 'Birbirine özel playlist hazırlamak' },
+  { id: 'lv13', category: 'love', emoji: '🔐', topic: 'Birbirinin telefon şifresini bilmek' },
+  { id: 'lv14', category: 'love', emoji: '🕯️', topic: 'Evde mum ışığında akşam yemeği' },
+  { id: 'lv15', category: 'love', emoji: '💬', topic: 'Küçük meseleleri o an hemen konuşmak' },
+
+  // Günlük Hayat (15)
+  { id: 'dl1', category: 'daily', emoji: '⏰', topic: 'Sabah 06:00’da dinç uyanmak' },
+  { id: 'dl2', category: 'daily', emoji: '🎧', topic: 'Sesli mesajı 2x hızda dinlemek' },
+  { id: 'dl3', category: 'daily', emoji: '🛏️', topic: 'Hafta sonu öğlene kadar yatakta kalmak' },
+  { id: 'dl4', category: 'daily', emoji: '🧹', topic: 'Müzik açıp deli gibi ev temizlemek' },
+  { id: 'dl5', category: 'daily', emoji: '🛒', topic: 'Gece yarısı online sepete bir şeyler eklemek' },
+  { id: 'dl6', category: 'daily', emoji: '📞', topic: 'Mesaj yerine direkt telefon açmak' },
+  { id: 'dl7', category: 'daily', emoji: '📚', topic: 'Yağmurlu günde kitap okumak' },
+  { id: 'dl8', category: 'daily', emoji: '🏋️', topic: 'Birlikte spora / koşuya gitmek' },
+  { id: 'dl9', category: 'daily', emoji: '🎮', topic: 'Saatlerce bilgisayar / konsol oyunu oynamak' },
+  { id: 'dl10', category: 'daily', emoji: '😴', topic: 'Öğleden sonra 20 dakikalık şekerleme' },
+  { id: 'dl11', category: 'daily', emoji: '🚗', topic: 'Gece amaçsızca arabayla turlamak' },
+  { id: 'dl12', category: 'daily', emoji: '🛍️', topic: 'AVM’de 4 saat mağaza gezmek' },
+  { id: 'dl13', category: 'daily', emoji: '📺', topic: 'Gündüz kuşağı veya reality show izlemek' },
+  { id: 'dl14', category: 'daily', emoji: '🧦', topic: 'Çorapla uyumak' },
+  { id: 'dl15', category: 'daily', emoji: '🚿', topic: 'Duşta konser vererek şarkı söylemek' },
+
+  // Hot Takes (15)
+  { id: 'ht1', category: 'hottakes', emoji: '⚫', topic: 'Mesajın sonuna nokta (.) koymak' },
+  { id: 'ht2', category: 'hottakes', emoji: '👀', topic: 'Görüldü atıp 3 saat sonra cevap vermek' },
+  { id: 'ht3', category: 'hottakes', emoji: '😮', topic: 'Diziyi beklemeyip tek başına izlemek' },
+  { id: 'ht4', category: 'hottakes', emoji: '🍿', topic: 'Filmden önce sonunu (spoiler) okumak' },
+  { id: 'ht5', category: 'hottakes', emoji: '❄️', topic: 'Yazın sıcaktansa kışın dondurucu soğuğunu sevmek' },
+  { id: 'ht6', category: 'hottakes', emoji: '🥂', topic: 'Doğum gününü evde pijama ile kutlamak' },
+  { id: 'ht7', category: 'hottakes', emoji: '🎤', topic: 'Kalabalıkta karaoke yapmak' },
+  { id: 'ht8', category: 'hottakes', emoji: '🤐', topic: 'Büyük tartışmada 10 dk sessiz kalmak' },
+  { id: 'ht9', category: 'hottakes', emoji: '🎁', topic: 'Sürpriz hediye yerine direkt link atmak' },
+  { id: 'ht10', category: 'hottakes', emoji: '📅', topic: 'Son dakika plan iptal edilince gizlice sevinmek' },
+  { id: 'ht11', category: 'hottakes', emoji: '🐾', topic: 'Evcil hayvanla aynı yatakta uyumak' },
+  { id: 'ht12', category: 'hottakes', emoji: '🍔', topic: 'İlk buluşmada salaş sokak yemeği yemek' },
+  { id: 'ht13', category: 'hottakes', emoji: '📸', topic: 'Tüm özel anları sosyal medyada paylaşmak' },
+  { id: 'ht14', category: 'hottakes', emoji: '💸', topic: 'Pahalı eşya yerine deneyime para harcamak' },
+  { id: 'ht15', category: 'hottakes', emoji: '👻', topic: 'Korku filmi izleyip sonra ışıkları açık bırakmak' },
+
+  // Tatil & Eğlence (15)
+  { id: 'tr1', category: 'travel', emoji: '🎒', topic: 'Hiç plan yapmadan spontane tatile çıkmak' },
+  { id: 'tr2', category: 'travel', emoji: '⛺', topic: 'Doğada çadır kurup kamp yapmak' },
+  { id: 'tr3', category: 'travel', emoji: '🎡', topic: 'Lunaparkta en korkunç alete binmek' },
+  { id: 'tr4', category: 'travel', emoji: '🚐', topic: 'Karavanla 1 aylık ülke turu' },
+  { id: 'tr5', category: 'travel', emoji: '🏖️', topic: 'Tüm gün şezlongda sadece uyuyup güneşlenmek' },
+  { id: 'tr6', category: 'travel', emoji: '🏛️', topic: 'Tatilde her gün 20 bin adım müze gezmek' },
+  { id: 'tr7', category: 'travel', emoji: '⛷️', topic: 'Kış tatilinde kayak ve şömine' },
+  { id: 'tr8', category: 'travel', emoji: '🎈', topic: 'Kapadokya’da balona binmek' },
+  { id: 'tr9', category: 'travel', emoji: '🚢', topic: 'Uzun tekne turu ve açık deniz' },
+  { id: 'tr10', category: 'travel', emoji: '🎸', topic: 'Açık hava festivali & kalabalık konser' },
+  { id: 'tr11', category: 'travel', emoji: '🪂', topic: 'Yamaç paraşütü veya bungee jumping' },
+  { id: 'tr12', category: 'travel', emoji: '🏨', topic: 'Her şey dahil lüks otel tatili' },
+  { id: 'tr13', category: 'travel', emoji: '🎭', topic: 'Tiyatro, sergi ve sakin kültür gecesi' },
+  { id: 'tr14', category: 'travel', emoji: '🗺️', topic: 'Google Maps’e bakmadan sokaklarda kaybolmak' },
+  { id: 'tr15', category: 'travel', emoji: '✈️', topic: 'Uçakta cam kenarı yerine koridor seçmek' },
+];

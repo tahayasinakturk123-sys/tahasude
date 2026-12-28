@@ -5,11 +5,13 @@ import {
   Dices,
   Edit3,
   ExternalLink,
+  Flame,
   Gamepad2,
   Lock,
   MailOpen,
   MessageCircleHeart,
   Music,
+  PenLine,
   Scale,
   Timer,
   Trash2,
@@ -31,12 +33,22 @@ import { DilemmasTab } from '../components/DilemmasTab';
 import { MostLikelyTab } from '../components/MostLikelyTab';
 import { TruthOrDareTab } from '../components/TruthOrDareTab';
 import { FiveSecondTab } from '../components/FiveSecondTab';
+import { FinishSentenceTab } from '../components/FinishSentenceTab';
+import { RateScaleTab } from '../components/RateScaleTab';
 import type { FutureLetter, QuestionAnswer, SongItem } from '../types';
 
 type ExtraTab = 'questions' | 'games' | 'songs' | 'letters';
-type GameKey = 'mostlikely' | 'dilemmas' | 'truthdare' | 'fivesec' | 'quiz';
+type GameKey = 'mostlikely' | 'dilemmas' | 'sentence' | 'ratescale' | 'truthdare' | 'fivesec' | 'quiz';
 
-const GAME_KEYS: GameKey[] = ['mostlikely', 'dilemmas', 'truthdare', 'fivesec', 'quiz'];
+const GAME_KEYS: GameKey[] = [
+  'mostlikely',
+  'dilemmas',
+  'sentence',
+  'ratescale',
+  'truthdare',
+  'fivesec',
+  'quiz',
+];
 
 function getDailyQuestionForDate(isoDate: string): {
   questionId: string;
@@ -145,7 +157,11 @@ export const ExtrasPage: React.FC = () => {
   const dailyQuestionAnswers = useMemo(
     () =>
       answers.filter(
-        (a) => !a.question_id.startsWith('dilemma-') && !a.question_id.startsWith('mostlikely-'),
+        (a) =>
+          !a.question_id.startsWith('dilemma-') &&
+          !a.question_id.startsWith('mostlikely-') &&
+          !a.question_id.startsWith('sentence-') &&
+          !a.question_id.startsWith('rate-'),
       ),
     [answers],
   );
@@ -271,6 +287,8 @@ export const ExtrasPage: React.FC = () => {
   const games: Array<{ id: GameKey; label: string; icon: React.FC<{ className?: string }> }> = [
     { id: 'mostlikely', label: 'Hangimiz Daha Çok?', icon: Trophy },
     { id: 'dilemmas', label: 'Çelişkili Sorular', icon: Scale },
+    { id: 'sentence', label: 'Cümlemi Tamamla', icon: PenLine },
+    { id: 'ratescale', label: "1'den 10'a Puanla", icon: Flame },
     { id: 'truthdare', label: 'Doğruluk / Cesaret', icon: Dices },
     { id: 'fivesec', label: '5 Saniye', icon: Timer },
     { id: 'quiz', label: 'Çift Testi', icon: MessageCircleHeart },
@@ -569,6 +587,12 @@ export const ExtrasPage: React.FC = () => {
             )}
             {activeGame === 'dilemmas' && (
               <DilemmasTab answers={answers} onAnswerSaved={handleDilemmaSaved} />
+            )}
+            {activeGame === 'sentence' && (
+              <FinishSentenceTab answers={answers} onAnswerSaved={handleDilemmaSaved} />
+            )}
+            {activeGame === 'ratescale' && (
+              <RateScaleTab answers={answers} onAnswerSaved={handleDilemmaSaved} />
             )}
             {activeGame === 'truthdare' && <TruthOrDareTab />}
             {activeGame === 'fivesec' && <FiveSecondTab />}
