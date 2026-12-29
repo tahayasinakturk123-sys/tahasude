@@ -567,6 +567,88 @@
   animation: puppyFloatZ 2.1s ease-in-out infinite;
 }
 
+@keyframes puppyDance {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(-6deg) scaleY(1); }
+  25% { transform: translate3d(-5px, -10px, 0) rotate(5deg) scaleY(1.05); }
+  50% { transform: translate3d(0, -2px, 0) rotate(7deg) scaleY(0.96); }
+  75% { transform: translate3d(5px, -11px, 0) rotate(-5deg) scaleY(1.05); }
+}
+
+@keyframes puppySpin {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
+  35% { transform: translate3d(0, -18px, 0) rotate(180deg) scale(1.06); }
+  75% { transform: translate3d(0, -8px, 0) rotate(360deg) scale(1.02); }
+  100% { transform: translate3d(0, 0, 0) rotate(360deg) scale(1); }
+}
+
+@keyframes puppyGiggle {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
+  20% { transform: translate3d(-3px, -3px, 0) rotate(-4deg) scale(1.02); }
+  40% { transform: translate3d(3px, -1px, 0) rotate(4deg) scale(0.98); }
+  60% { transform: translate3d(-3px, -4px, 0) rotate(-3deg) scale(1.03); }
+  80% { transform: translate3d(3px, -2px, 0) rotate(3deg) scale(0.99); }
+}
+
+@keyframes puppyZoomies {
+  0%, 100% { transform: translate3d(-12px, 0, 0) rotate(-7deg) scaleX(1.03); }
+  25% { transform: translate3d(0, -9px, 0) rotate(0deg) scaleY(1.04); }
+  50% { transform: translate3d(12px, 0, 0) rotate(7deg) scaleX(1.03); }
+  75% { transform: translate3d(0, -9px, 0) rotate(0deg) scaleY(1.04); }
+}
+
+@keyframes puppyKiss {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  35% { transform: translate3d(0, -6px, 0) scale(1.13) rotate(-3deg); }
+  65% { transform: translate3d(0, -10px, 0) scale(1.16) rotate(3deg); }
+  100% { transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes puppyStageFloat {
+  0% { opacity: 0; transform: translate3d(0, 10px, 0) scale(0.6); }
+  18% { opacity: 1; transform: translate3d(0, -6px, 0) scale(1.08); }
+  75% { opacity: 0.95; transform: translate3d(0, -36px, 0) scale(1.0); }
+  100% { opacity: 0; transform: translate3d(0, -56px, 0) scale(0.86); }
+}
+
+@keyframes puppyAuraPulse {
+  0%, 100% { opacity: 0.35; transform: scale(0.94); }
+  50% { opacity: 0.72; transform: scale(1.06); }
+}
+
+.animate-puppy-dance {
+  animation: puppyDance 0.72s ease-in-out infinite;
+  transform-origin: bottom center;
+}
+
+.animate-puppy-spin {
+  animation: puppySpin 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+  transform-origin: center center;
+}
+
+.animate-puppy-giggle {
+  animation: puppyGiggle 0.42s ease-in-out infinite;
+  transform-origin: bottom center;
+}
+
+.animate-puppy-zoomies {
+  animation: puppyZoomies 0.65s ease-in-out infinite;
+  transform-origin: bottom center;
+}
+
+.animate-puppy-kiss {
+  animation: puppyKiss 0.8s ease-in-out;
+  transform-origin: center center;
+}
+
+.animate-puppy-stage-float {
+  animation: puppyStageFloat 1.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-puppy-aura {
+  animation: puppyAuraPulse 1.8s ease-in-out infinite;
+  transform-origin: 110px 108px;
+}
+
 /* Subtle starry night dots in dark mode */
 .dark body::after {
   content: '';

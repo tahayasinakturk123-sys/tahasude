@@ -14,6 +14,7 @@ interface PuppyAvatarProps {
   collarColor: PuppyCollar;
   mood: PuppyMood;
   bouncing: boolean;
+  level?: number;
   className?: string;
 }
 
@@ -23,29 +24,79 @@ export const PuppyAvatar: React.FC<PuppyAvatarProps> = ({
   collarColor,
   mood,
   bouncing,
+  level = 1,
   className = '',
 }) => {
   const b = PUPPY_BREEDS.find((item) => item.id === breed) || PUPPY_BREEDS[0];
   const collar = PUPPY_COLLARS.find((item) => item.id === collarColor) || PUPPY_COLLARS[0];
 
-  const isJoyful = mood === 'happy' || mood === 'eating' || mood === 'playing' || mood === 'bath';
+  const isJoyful =
+    mood === 'happy' ||
+    mood === 'eating' ||
+    mood === 'playing' ||
+    mood === 'bath' ||
+    mood === 'dance' ||
+    mood === 'spin';
   const isSleepy = mood === 'sleepy';
   const isFloppy = breed === 'golden' || breed === 'poodle';
+  const isExcited =
+    isJoyful ||
+    mood === 'kiss' ||
+    mood === 'love' ||
+    mood === 'giggle' ||
+    mood === 'zoomies' ||
+    mood === 'advice' ||
+    bouncing;
+
+  const bodyAnimClass =
+    mood === 'spin'
+      ? 'animate-puppy-spin'
+      : mood === 'dance'
+        ? 'animate-puppy-dance'
+        : mood === 'giggle'
+          ? 'animate-puppy-giggle'
+          : mood === 'zoomies'
+            ? 'animate-puppy-zoomies'
+            : mood === 'kiss'
+              ? 'animate-puppy-kiss'
+              : bouncing
+                ? 'animate-puppy-jump'
+                : 'animate-puppy-breathe';
+
+  const showAura = level >= 4 || mood === 'love' || mood === 'dance' || mood === 'advice';
 
   return (
     <svg
       viewBox="0 0 220 200"
       className={`select-none ${className}`}
       role="img"
-      aria-label="Ortak tatlı küçük köpeğimiz"
+      aria-label="Ortak tatlı köpeğimiz Tiramisu"
     >
+      {/* Soft growth / affection aura */}
+      {showAura && (
+        <ellipse
+          cx="110"
+          cy="110"
+          rx="78"
+          ry="68"
+          fill={
+            mood === 'advice'
+              ? 'rgba(253, 224, 71, 0.22)'
+              : mood === 'dance'
+                ? 'rgba(196, 181, 253, 0.25)'
+                : 'rgba(244, 114, 182, 0.20)'
+          }
+          className="animate-puppy-aura"
+        />
+      )}
+
       {/* Ground soft shadow */}
       <ellipse cx="110" cy="176" rx="58" ry="11" fill="rgba(120, 92, 118, 0.14)" />
 
-      {/* Animated breathing/jumping body group */}
-      <g className={bouncing ? 'animate-puppy-jump' : 'animate-puppy-breathe'}>
+      {/* Animated breathing/jumping/dancing/spinning body group */}
+      <g className={bodyAnimClass}>
         {/* Wagging Tail (behind body) */}
-        <g className={isJoyful || bouncing ? 'animate-puppy-wag-fast' : 'animate-puppy-wag'}>
+        <g className={isExcited ? 'animate-puppy-wag-fast' : 'animate-puppy-wag'}>
           <path
             d={
               breed === 'corgi'
@@ -258,14 +309,55 @@ export const PuppyAvatar: React.FC<PuppyAvatarProps> = ({
         )}
 
         {/* Rosy Blush Cheeks */}
-        <ellipse cx="78" cy="96" rx="9" ry="5.5" fill="#F5A6BE" opacity="0.58" />
-        <ellipse cx="142" cy="96" rx="9" ry="5.5" fill="#F5A6BE" opacity="0.58" />
+        <ellipse
+          cx="78"
+          cy="96"
+          rx={mood === 'love' || mood === 'kiss' ? 11.5 : 9}
+          ry={mood === 'love' || mood === 'kiss' ? 7 : 5.5}
+          fill={mood === 'love' || mood === 'kiss' ? '#F472B6' : '#F5A6BE'}
+          opacity={mood === 'love' || mood === 'kiss' ? 0.78 : 0.58}
+        />
+        <ellipse
+          cx="142"
+          cy="96"
+          rx={mood === 'love' || mood === 'kiss' ? 11.5 : 9}
+          ry={mood === 'love' || mood === 'kiss' ? 7 : 5.5}
+          fill={mood === 'love' || mood === 'kiss' ? '#F472B6' : '#F5A6BE'}
+          opacity={mood === 'love' || mood === 'kiss' ? 0.78 : 0.58}
+        />
 
         {/* Eyes */}
         {isSleepy ? (
           <g fill="none" stroke={b.eyeColor} strokeWidth="3.2" strokeLinecap="round">
             <path d="M 81 84 Q 90 91 99 84" />
             <path d="M 121 84 Q 130 91 139 84" />
+          </g>
+        ) : mood === 'love' ? (
+          <g fill="#EC4899">
+            <path d="M 90 92 C 80 85 78 75 84.5 74 C 87.5 73.6 89.5 76 90 77.6 C 90.5 76 92.5 73.6 95.5 74 C 102 75 100 85 90 92 Z" />
+            <path d="M 130 92 C 120 85 118 75 124.5 74 C 127.5 73.6 129.5 76 130 77.6 C 130.5 76 132.5 73.6 135.5 74 C 142 75 140 85 130 92 Z" />
+          </g>
+        ) : mood === 'kiss' ? (
+          <g fill="none" stroke={b.eyeColor} strokeWidth="3.4" strokeLinecap="round">
+            <path d="M 81 84 Q 90 76 99 84" />
+            <path d="M 121 84 Q 130 90 139 84" />
+          </g>
+        ) : mood === 'giggle' ? (
+          <g fill="none" stroke={b.eyeColor} strokeWidth="3.3" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M 82 78 L 94 83 L 82 88" />
+            <path d="M 138 78 L 126 83 L 138 88" />
+          </g>
+        ) : mood === 'beg' ? (
+          <g>
+            {/* Extra-large sparkly puppy-dog eyes */}
+            <circle cx="90" cy="83" r="9.8" fill={b.eyeColor} />
+            <circle cx="86.6" cy="79.2" r="3.4" fill="#FFFFFF" />
+            <circle cx="93.5" cy="85.8" r="1.8" fill="#FFFFFF" opacity="0.9" />
+            <circle cx="89.5" cy="88.5" r="1.1" fill="#FFFFFF" opacity="0.7" />
+            <circle cx="130" cy="83" r="9.8" fill={b.eyeColor} />
+            <circle cx="126.6" cy="79.2" r="3.4" fill="#FFFFFF" />
+            <circle cx="133.5" cy="85.8" r="1.8" fill="#FFFFFF" opacity="0.9" />
+            <circle cx="129.5" cy="88.5" r="1.1" fill="#FFFFFF" opacity="0.7" />
           </g>
         ) : isJoyful ? (
           <g fill="none" stroke={b.eyeColor} strokeWidth="3.4" strokeLinecap="round">
@@ -282,6 +374,12 @@ export const PuppyAvatar: React.FC<PuppyAvatarProps> = ({
             <circle cx="130" cy="83" r="8.2" fill={b.eyeColor} />
             <circle cx="127.2" cy="79.8" r="2.9" fill="#FFFFFF" />
             <circle cx="133.2" cy="85.8" r="1.4" fill="#FFFFFF" opacity="0.85" />
+            {mood === 'advice' && (
+              <>
+                <circle cx="94" cy="77" r="1.2" fill="#FEF08A" />
+                <circle cx="134" cy="77" r="1.2" fill="#FEF08A" />
+              </>
+            )}
           </g>
         )}
 
@@ -319,13 +417,30 @@ export const PuppyAvatar: React.FC<PuppyAvatarProps> = ({
           strokeWidth="2.4"
           strokeLinecap="round"
         />
-        {(isJoyful || bouncing) && (
+        {(isJoyful || mood === 'giggle' || mood === 'love' || bouncing) && (
           <path
             d="M 105 106 Q 110 121 115 106 Z"
             fill="#F48AA8"
             stroke="#D66286"
             strokeWidth="1.4"
           />
+        )}
+
+        {/* Cute waving paw when begging / missing Baba or Anne */}
+        {mood === 'beg' && (
+          <g className="animate-puppy-giggle">
+            <ellipse
+              cx="68"
+              cy="132"
+              rx="11"
+              ry="9"
+              fill={b.furBelly}
+              stroke={b.furDark}
+              strokeWidth="2.4"
+              transform="rotate(-24 68 132)"
+            />
+            <path d="M 62 131 l 3 3 M 68 128 l 2 4" stroke={b.furDark} strokeWidth="1.6" strokeLinecap="round" />
+          </g>
         )}
 
         {/* Head Accessories */}
@@ -409,6 +524,86 @@ export const PuppyAvatar: React.FC<PuppyAvatarProps> = ({
           <text x="158" y="54" fontSize="22" className="animate-puppy-z">
             💕
           </text>
+        )}
+        {mood === 'love' && (
+          <g className="animate-puppy-z">
+            <text x="34" y="58" fontSize="21">
+              💖
+            </text>
+            <text x="160" y="52" fontSize="22">
+              💕
+            </text>
+          </g>
+        )}
+        {mood === 'kiss' && (
+          <g className="animate-puppy-z">
+            <text x="156" y="64" fontSize="24">
+              💋
+            </text>
+            <text x="38" y="54" fontSize="18">
+              💕
+            </text>
+          </g>
+        )}
+        {mood === 'beg' && (
+          <g className="animate-puppy-z">
+            <text x="36" y="56" fontSize="20">
+              🥺
+            </text>
+            <text x="162" y="52" fontSize="18">
+              ✨
+            </text>
+          </g>
+        )}
+        {mood === 'giggle' && (
+          <g className="animate-puppy-z">
+            <text x="158" y="54" fontSize="22">
+              😂
+            </text>
+            <text x="38" y="56" fontSize="18">
+              ✨
+            </text>
+          </g>
+        )}
+        {mood === 'dance' && (
+          <g className="animate-puppy-z">
+            <text x="34" y="56" fontSize="21">
+              🎵
+            </text>
+            <text x="162" y="50" fontSize="21">
+              🎶
+            </text>
+          </g>
+        )}
+        {mood === 'spin' && (
+          <g className="animate-puppy-z">
+            <text x="34" y="54" fontSize="20">
+              🌟
+            </text>
+            <text x="162" y="52" fontSize="20">
+              💫
+            </text>
+          </g>
+        )}
+        {mood === 'zoomies' && (
+          <g className="animate-puppy-z">
+            <text x="20" y="106" fontSize="22">
+              💨
+            </text>
+            <text x="174" y="106" fontSize="22">
+              💨
+            </text>
+          </g>
+        )}
+        {mood === 'advice' && (
+          <g className="animate-puppy-z">
+            <text x="156" y="44" fontSize="24">
+              💡
+            </text>
+            <text x="38" y="54" fontSize="16">
+              ✨
+            </text>
+          </g>
         )}
         {isSleepy && (
           <text x="154" y="54" fontSize="18" fontWeight="700" fill="#8F73D8" className="animate-puppy-z">
