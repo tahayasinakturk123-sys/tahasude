@@ -17,6 +17,9 @@ function normalizeTracks(results: Array<Record<string, unknown>>): MusicTrack[] 
     const trackName = typeof item.trackName === 'string' ? item.trackName.trim() : '';
     const artistName = typeof item.artistName === 'string' ? item.artistName.trim() : '';
     if (!previewUrl || !trackName || !artistName) continue;
+    if (/karaoke|ringtone|tribute|instrumental|8-bit|lullaby/i.test(`${trackName} ${artistName}`)) {
+      continue;
+    }
     const key = `${trackName.toLocaleLowerCase('tr-TR')}::${artistName.toLocaleLowerCase('tr-TR')}`;
     if (seen.has(key)) continue;
     seen.add(key);

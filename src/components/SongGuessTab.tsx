@@ -118,19 +118,34 @@ export const SongGuessTab: React.FC = () => {
       } else {
         const pack = MUSIC_PACKS.find((p) => p.id === selectedPackId) || MUSIC_PACKS[0];
         label = pack.label;
-        const pickedTerms = shuffle(pack.terms).slice(0, 4);
-        const batches = await Promise.all(
-          pickedTerms.map((term) => searchMusicTracks(term, pack.country, 12).catch(() => [])),
-        );
+        const allSongs = pack.isMixed
+          ? MUSIC_PACKS.filter((p) => !p.isMixed).flatMap((p) => p.songs)
+          : pack.songs;
+        const shuffledSongs = shuffle(allSongs);
+        const primaryBatch = shuffledSongs.slice(0, 12);
+        const extraBatch = shuffledSongs.slice(12, 16);
         const seen = new Set<string>();
-        for (const list of batches) {
-          for (const t of list) {
-            const key = `${t.trackName.toLocaleLowerCase('tr-TR')}::${t.artistName.toLocaleLowerCase('tr-TR')}`;
+
+        const fetchSongQueries = async (queries: string[]) => {
+          const batches = await Promise.all(
+            queries.map((q) => searchMusicTracks(q, 'TR', 4).catch(() => [])),
+          );
+          for (const list of batches) {
+            const best = list[0];
+            if (!best) continue;
+            const key = `${best.trackName.toLocaleLowerCase('tr-TR')}::${best.artistName.toLocaleLowerCase('tr-TR')}`;
             if (!seen.has(key)) {
               seen.add(key);
-              collected.push(t);
+              collected.push(best);
             }
           }
+        };
+
+        // Run in two gentle groups of 6 to avoid iTunes rate limiting
+        await fetchSongQueries(primaryBatch.slice(0, 6));
+        await fetchSongQueries(primaryBatch.slice(6, 12));
+        if (collected.length < TOTAL_ROUNDS && extraBatch.length > 0) {
+          await fetchSongQueries(extraBatch);
         }
       }
 
@@ -241,7 +256,7 @@ export const SongGuessTab: React.FC = () => {
               Şarkıyı Bil 🎧
             </h2>
             <p className="text-xs text-stone-500 dark:text-stone-400">
-              Gerçek şarkı kesitini dinle, 4 şıktan doğru olanı kap!
+              En bilindik Türkçe şarkıların kesitini dinle, 4 şıktan doğru olanı kap!
             </p>
           </div>
           <div className="flex items-center gap-1">
@@ -321,7 +336,7 @@ export const SongGuessTab: React.FC = () => {
             value={customArtist}
             onChange={(e) => setCustomArtist(e.target.value)}
             maxLength={50}
-            placeholder="İstediğin sanatçıyı yaz (ör. Tarkan, Taylor Swift)..."
+            placeholder="İstediğin Türkçe sanatçıyı yaz (ör. Tarkan, Sezen Aksu)..."
             className="glass-input flex-1 py-2 text-base sm:text-sm"
           />
           <button type="submit" disabled={loading || !customArtist.trim()} className="btn-secondary shrink-0 px-3.5 py-2 text-xs">
@@ -342,7 +357,7 @@ export const SongGuessTab: React.FC = () => {
           <div className="space-y-3 py-8 text-center">
             <p className="text-sm text-rose-500">{errorMsg}</p>
             <button type="button" onClick={() => void loadPack(MUSIC_PACKS[0].id)} className="btn-primary text-xs">
-              Türkçe Pop ile Başla
+              Karışık Türkçe Hitler ile Başla
             </button>
           </div>
         ) : roundDone ? (
