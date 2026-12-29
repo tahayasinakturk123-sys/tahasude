@@ -344,7 +344,7 @@ export const SettingsPage: React.FC = () => {
                 className="h-14 w-14 rounded-[22%] shadow-md shadow-blush-300/35 ring-1 ring-white/80 dark:shadow-none dark:ring-white/15"
               />
               <span className="text-[10px] font-medium text-stone-600 dark:text-stone-300">
-                Taha ♥ Asude
+                Biz
               </span>
             </div>
             <div className="space-y-1 text-xs leading-relaxed text-stone-600 dark:text-stone-300">
