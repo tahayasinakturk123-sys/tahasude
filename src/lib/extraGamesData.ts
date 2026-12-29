@@ -1559,3 +1559,211 @@ export const PRINCESS_SCENARIOS: PrincessScenarioItem[] = [
   { id: 'pt159', category: 'debated', text: 'Bir günlüğüne "bugün sadece senin istediğin her şey yapılacak" kuralı ilan etmesi' },
   { id: 'pt160', category: 'debated', text: 'İlişkide tüm özel günlerde sürpriz üstüne sürpriz organizasyon yapması' },
 ];
+
+// ----------------------------------------------------------------------------
+// 7. "O 10/10 AMA..." (160 Witty Scenarios across 6 Categories)
+// ----------------------------------------------------------------------------
+export type TenButCategory =
+  | 'all'
+  | 'funny'
+  | 'love'
+  | 'texting'
+  | 'habits'
+  | 'drama'
+  | 'boost'
+  | 'custom'
+  | 'waiting';
+
+export interface TenButItem {
+  id: string;
+  category: 'funny' | 'love' | 'texting' | 'habits' | 'drama' | 'boost';
+  startScore: number;
+  butText: string;
+}
+
+export const TEN_BUT_CATEGORIES: Array<{
+  id: Exclude<TenButCategory, 'custom' | 'waiting'>;
+  label: string;
+}> = [
+  { id: 'all', label: 'Tümü' },
+  { id: 'funny', label: 'Komik & Garip 😂' },
+  { id: 'love', label: 'İlişki & Aşk 💕' },
+  { id: 'texting', label: 'Mesaj & Sosyal 📱' },
+  { id: 'habits', label: 'Günlük Alışkanlık ☕' },
+  { id: 'drama', label: 'Kıskançlık & Drama 😈' },
+  { id: 'boost', label: 'Yükselten Yeşil 💚' },
+];
+
+export const TEN_BUT_SCENARIOS: TenButItem[] = [
+  // Komik & Garip (27)
+  { id: 'tb1', category: 'funny', startScore: 10, butText: 'uçak iner inmez ayağa kalkıp alkışlıyor' },
+  { id: 'tb2', category: 'funny', startScore: 10, butText: 'patates kızartmasını dondurmaya batırıp yiyor' },
+  { id: 'tb3', category: 'funny', startScore: 10, butText: 'güldüğünde garip bir korna sesi çıkarıyor' },
+  { id: 'tb4', category: 'funny', startScore: 10, butText: 'korku filminde en korkunç sahnede gülüyor' },
+  { id: 'tb5', category: 'funny', startScore: 10, butText: 'yemekten önce tabağa 10 açıdan fotoğraf çekiyor' },
+  { id: 'tb6', category: 'funny', startScore: 10, butText: 'her ciddi sohbette alakasız bir film repliği patlatıyor' },
+  { id: 'tb7', category: 'funny', startScore: 10, butText: 'kedi görünce senin cümleni yarıda kesip "pisi pisi" yapıyor' },
+  { id: 'tb8', category: 'funny', startScore: 10, butText: 'ananaslı pizzayı ölümüne savunuyor' },
+  { id: 'tb9', category: 'funny', startScore: 10, butText: 'düğünde en önde oynayıp tüm videoları ele geçiriyor' },
+  { id: 'tb10', category: 'funny', startScore: 10, butText: 'çorba içerken höpürdetip hiç fark etmiyor' },
+  { id: 'tb11', category: 'funny', startScore: 10, butText: 'hapşırınca tüm apartman inliyor' },
+  { id: 'tb12', category: 'funny', startScore: 10, butText: 'araba sürerken her şarkıda hayali davul çalıyor' },
+  { id: 'tb13', category: 'funny', startScore: 10, butText: 'kendi yaptığı kötü şakalara senden çok gülüyor' },
+  { id: 'tb14', category: 'funny', startScore: 10, butText: 'restoranda menüyü 20 dk inceleyip yine aynı şeyi söylüyor' },
+  { id: 'tb15', category: 'funny', startScore: 10, butText: 'çizgi filmleri hâlâ yemek yerken ciddi ciddi izliyor' },
+  { id: 'tb16', category: 'funny', startScore: 10, butText: 'duşta opera sanatçısı gibi bağırarak şarkı söylüyor' },
+  { id: 'tb17', category: 'funny', startScore: 10, butText: 'yolda yürürken gölgesiyle veya camlarla yarışıyor' },
+  { id: 'tb18', category: 'funny', startScore: 10, butText: 'telefon elindeyken "telefonumu gördün mü?" diye arıyor' },
+  { id: 'tb19', category: 'funny', startScore: 10, butText: 'film izlerken her karakterin seslendirmesini taklit ediyor' },
+  { id: 'tb20', category: 'funny', startScore: 10, butText: 'tatlıyı çatal yerine sadece kaşıkla yiyor' },
+  { id: 'tb21', category: 'funny', startScore: 10, butText: 'markette ekmek almaya gidip oyuncak reyonunda kayboluyor' },
+  { id: 'tb22', category: 'funny', startScore: 10, butText: 'komik surat yapmadan normal fotoğraf çektiremiyor' },
+  { id: 'tb23', category: 'funny', startScore: 10, butText: 'uyurken hafifçe konuşup sabah hiçbir şey hatırlamıyor' },
+  { id: 'tb24', category: 'funny', startScore: 10, butText: 'kışın şortla evin içinde dolaşıyor' },
+  { id: 'tb25', category: 'funny', startScore: 10, butText: 'saatlerce Reels kaydırırken kendi kendine kahkaha atıyor' },
+  { id: 'tb26', category: 'funny', startScore: 10, butText: 'navigasyon varken "bence buradan dönelim" deyip kayboluyor' },
+  { id: 'tb27', category: 'funny', startScore: 10, butText: 'her ayakkabısına ayrı bir isim vermiş' },
+
+  // İlişki & Aşk (27)
+  { id: 'tb28', category: 'love', startScore: 10, butText: 'ay dönümünü hep 1 gün geç hatırlıyor' },
+  { id: 'tb29', category: 'love', startScore: 10, butText: 'dışarıda kalabalıkta el ele tutuşmaktan biraz utanıyor' },
+  { id: 'tb30', category: 'love', startScore: 10, butText: 'asla romantik uzun mesaj yazamıyor ama davranışla gösteriyor' },
+  { id: 'tb31', category: 'love', startScore: 10, butText: 'tartışmadan sonra önce 1 saat sessiz kalıp sonra sarılıyor' },
+  { id: 'tb32', category: 'love', startScore: 10, butText: 'sürpriz yapmayı hiç beceremiyor, heyecanlanıp önceden ağzından kaçırıyor' },
+  { id: 'tb33', category: 'love', startScore: 10, butText: 'her akşam mutlaka senin dizini değil kendi aksiyon filmini istiyor' },
+  { id: 'tb34', category: 'love', startScore: 10, butText: 'hediye seçmek yerine "sen link at ben alayım" diyor' },
+  { id: 'tb35', category: 'love', startScore: 10, butText: 'sadece özel günlerde çiçek alıyor, normalde unutuyor' },
+  { id: 'tb36', category: 'love', startScore: 10, butText: 'buluşmada hesabı hep yarı yarıya ödemeyi teklif ediyor' },
+  { id: 'tb37', category: 'love', startScore: 10, butText: 'ilk "seni seviyorum" demek için aylarca bekliyor' },
+  { id: 'tb38', category: 'love', startScore: 10, butText: 'uyuyakaldığında senin üstünü örtmeyi unutuyor' },
+  { id: 'tb39', category: 'love', startScore: 10, butText: 'romantik anların tam ortasında şaka yapıp havayı bozuyor' },
+  { id: 'tb40', category: 'love', startScore: 10, butText: 'fotoğraflarda ikinizi aynı karede paylaşmıyor' },
+  { id: 'tb41', category: 'love', startScore: 10, butText: 'yeni saç/kombini ancak 3. gün fark ediyor' },
+  { id: 'tb42', category: 'love', startScore: 10, butText: 'tatilde bile her günü dakikası dakikasına planlıyor' },
+  { id: 'tb43', category: 'love', startScore: 10, butText: 'hep "fark etmez, sen seç" deyip sonra beğenmiyor' },
+  { id: 'tb44', category: 'love', startScore: 10, butText: 'kısa ayrı kaldığınızda hiç özlediğini söylemiyor (ama belli ediyor)' },
+  { id: 'tb45', category: 'love', startScore: 10, butText: 'senin en sevdiğin tatlıyı her seferinde yanlış hatırlıyor' },
+  { id: 'tb46', category: 'love', startScore: 10, butText: 'sarılmayı çok seviyor ama 5 saniyeden uzun sürünce bunalıyor' },
+  { id: 'tb47', category: 'love', startScore: 10, butText: 'doğum günü partisini sevmiyor, evde pijama istiyor' },
+  { id: 'tb48', category: 'love', startScore: 10, butText: 'eski buluşma yerini tam olarak hatırlamıyor' },
+  { id: 'tb49', category: 'love', startScore: 10, butText: 'tartışmada çok kolay ağlayıp seni hemen yumuşatıyor' },
+  { id: 'tb50', category: 'love', startScore: 10, butText: 'arkadaşlarının yanında sana hitap ederken sadece ismini kullanıyor' },
+  { id: 'tb51', category: 'love', startScore: 10, butText: 'her buluşmada senin evin yerine kendi mahallesini seçiyor' },
+  { id: 'tb52', category: 'love', startScore: 10, butText: 'ilgi istediğinde doğrudan söylemek yerine trip atıyor' },
+  { id: 'tb53', category: 'love', startScore: 10, butText: 'seni çok seviyor ama kedisini bir tık daha fazla seviyor' },
+  { id: 'tb54', category: 'love', startScore: 10, butText: 'senin fotoğraflarını galerisinde saklamıyor (yer yok diyor)' },
+
+  // Mesaj & Sosyal (27)
+  { id: 'tb55', category: 'texting', startScore: 10, butText: 'her mesajının sonuna soğuk nokta (.) koyuyor' },
+  { id: 'tb56', category: 'texting', startScore: 10, butText: 'sesli mesajları 2x hızda bile dinlemeye üşeniyor' },
+  { id: 'tb57', category: 'texting', startScore: 10, butText: 'WhatsApp mavi tikini ve son görülmeyi kapatmış' },
+  { id: 'tb58', category: 'texting', startScore: 10, butText: 'tek mesaj yerine 14 tane 1 kelimelik mesaj atıyor' },
+  { id: 'tb59', category: 'texting', startScore: 10, butText: 'online olup senin mesajına 20 dk sonra dönüyor' },
+  { id: 'tb60', category: 'texting', startScore: 10, butText: 'uzun paragraf yazıyorsun, sadece "tamam" yazıyor' },
+  { id: 'tb61', category: 'texting', startScore: 10, butText: 'her sabah mesaj yerine direkt görüntülü arıyor' },
+  { id: 'tb62', category: 'texting', startScore: 10, butText: 'sosyal medyada 0 gönderisi var ama 3000 kişiyi takip ediyor' },
+  { id: 'tb63', category: 'texting', startScore: 10, butText: 'senin gönderilerine kalp atmak yerine sadece mesajda övüyor' },
+  { id: 'tb64', category: 'texting', startScore: 10, butText: 'mesajlarda hiç emoji kullanmıyor, düz yazı yazıyor' },
+  { id: 'tb65', category: 'texting', startScore: 10, butText: 'her konuyu 4 dakikalık sesli mesajla anlatıyor' },
+  { id: 'tb66', category: 'texting', startScore: 10, butText: 'kısa yazım hatalarına çok takılıp sürekli düzeltiyor' },
+  { id: 'tb67', category: 'texting', startScore: 10, butText: 'storylerine hep 20 saat sonra bakıyor' },
+  { id: 'tb68', category: 'texting', startScore: 10, butText: 'telefonu hep sessizde, aramaları 3. çalışta açıyor' },
+  { id: 'tb69', category: 'texting', startScore: 10, butText: 'günde 40 tane alakasız meme/video atıyor' },
+  { id: 'tb70', category: 'texting', startScore: 10, butText: 'bir şeyi sormak için 5 dakika "yazıyor..." görünüp "boşver" yazıyor' },
+  { id: 'tb71', category: 'texting', startScore: 10, butText: 'telefonunda hiç şifre yok ama hiç bırakmadan yanında taşıyor' },
+  { id: 'tb72', category: 'texting', startScore: 10, butText: 'seni rehberde hâlâ ad-soyadla kaydetmiş' },
+  { id: 'tb73', category: 'texting', startScore: 10, butText: 'gülünce sadece "haha" değil "sjsjsj" veya random basıyor' },
+  { id: 'tb74', category: 'texting', startScore: 10, butText: 'yemek yerken veya kafede hep story atmak istiyor' },
+  { id: 'tb75', category: 'texting', startScore: 10, butText: 'her konuşmada mutlaka "hayırlısı" diyor' },
+  { id: 'tb76', category: 'texting', startScore: 10, butText: 'eski okunmamış 8.000 maili hiç silmiyor' },
+  { id: 'tb77', category: 'texting', startScore: 10, butText: 'kısa cevap verdiğinde hep "yoğundum" diyor' },
+  { id: 'tb78', category: 'texting', startScore: 10, butText: 'WhatsApp profil resmini 6 yıldır hiç değiştirmemiş' },
+  { id: 'tb79', category: 'texting', startScore: 10, butText: 'konuşurken bildirim gelir gelmez ekrana bakıyor' },
+  { id: 'tb80', category: 'texting', startScore: 10, butText: 'mesajlaşırken bir anda uyuyakalıp sabah "pardon" yazıyor' },
+  { id: 'tb81', category: 'texting', startScore: 10, butText: 'her şeye "👍" emojisiyle cevap veriyor' },
+
+  // Günlük Alışkanlık (27)
+  { id: 'tb82', category: 'habits', startScore: 10, butText: 'sabah 6 tane alarm kurup hepsini erteliyor' },
+  { id: 'tb83', category: 'habits', startScore: 10, butText: 'evde çoraplarını her seferinde koltuğun kenarına bırakıyor' },
+  { id: 'tb84', category: 'habits', startScore: 10, butText: 'telefon şarjı hep %5’in altında geziyor' },
+  { id: 'tb85', category: 'habits', startScore: 10, butText: 'kıyafetlerini dolap yerine sandalyenin üstüne yığıyor' },
+  { id: 'tb86', category: 'habits', startScore: 10, butText: 'kahve içmeden sabah 2 saat kimseyle konuşamıyor' },
+  { id: 'tb87', category: 'habits', startScore: 10, butText: 'diş macununu ortasından sıkıyor' },
+  { id: 'tb88', category: 'habits', startScore: 10, butText: 'yatakta kırıntı bırakarak atıştırmalık yiyor' },
+  { id: 'tb89', category: 'habits', startScore: 10, butText: 'her buluşmaya ortalama 15 dakika geç geliyor' },
+  { id: 'tb90', category: 'habits', startScore: 10, butText: 'bulaşıkları "sabah yıkarım" deyip lavaboda bekletiyor' },
+  { id: 'tb91', category: 'habits', startScore: 10, butText: 'çay/kahvesini hep yarım bırakıp soğutuyor' },
+  { id: 'tb92', category: 'habits', startScore: 10, butText: 'acıktığı an aşırı sinirli bir insana dönüşüyor' },
+  { id: 'tb93', category: 'habits', startScore: 10, butText: 'duşta 45 dakika kalıp sıcak suyu bitiriyor' },
+  { id: 'tb94', category: 'habits', startScore: 10, butText: 'aynı şarkıyı bıkana kadar 50 kez tekrar çalıyor' },
+  { id: 'tb95', category: 'habits', startScore: 10, butText: 'su içmeyi sürekli unutup başı ağrıyana kadar fark etmiyor' },
+  { id: 'tb96', category: 'habits', startScore: 10, butText: 'odanın ışığını ve TV’yi çıkarken hep açık unutuyor' },
+  { id: 'tb97', category: 'habits', startScore: 10, butText: 'yataktan kalkınca yatağı hiç toplamıyor' },
+  { id: 'tb98', category: 'habits', startScore: 10, butText: 'tarayıcıda 80 tane açık sekme tutuyor' },
+  { id: 'tb99', category: 'habits', startScore: 10, butText: 'gece 03:00’te dolaptan soğuk pizza yiyor' },
+  { id: 'tb100', category: 'habits', startScore: 10, butText: 'çorapla uyuyup ayaklarını sana değdiriyor' },
+  { id: 'tb101', category: 'habits', startScore: 10, butText: 'yemek yaparken tüm mutfağı savaş alanına çeviriyor' },
+  { id: 'tb102', category: 'habits', startScore: 10, butText: 'çok üşüyünce klimayı/kombiyi son ayara getiriyor' },
+  { id: 'tb103', category: 'habits', startScore: 10, butText: 'şemsiyesini girdiği her mekânda unutuyor' },
+  { id: 'tb104', category: 'habits', startScore: 10, butText: 'yeni aldığı eşyanın jelatinini 1 yıl sökmüyor' },
+  { id: 'tb105', category: 'habits', startScore: 10, butText: 'uykusu gelir gelmez koltukta 2 dakikada sızıyor' },
+  { id: 'tb106', category: 'habits', startScore: 10, butText: 'yemeği o kadar hızlı yiyor ki daha sen başlamadan bitiriyor' },
+  { id: 'tb107', category: 'habits', startScore: 10, butText: 'alışveriş fişlerini cüzdanında 2 yıl biriktiriyor' },
+  { id: 'tb108', category: 'habits', startScore: 10, butText: 'her hafta sonu mutlaka öğlen 13:00’e kadar uyuyor' },
+
+  // Kıskançlık & Drama (26)
+  { id: 'tb109', category: 'drama', startScore: 10, butText: 'rüyasında seni kıskanıp sabah gerçekmiş gibi trip atıyor' },
+  { id: 'tb110', category: 'drama', startScore: 10, butText: 'küçük bir tartışmada 8 ay önceki olayı arşivden çıkarıyor' },
+  { id: 'tb111', category: 'drama', startScore: 10, butText: 'söylediğin her şeyin ekran görüntüsünü kanıt için saklıyor' },
+  { id: 'tb112', category: 'drama', startScore: 10, butText: 'diziyi seni beklemeden gizlice tek başına izliyor' },
+  { id: 'tb113', category: 'drama', startScore: 10, butText: 'dedikoduya bayılıyor, tüm mahallenin hikâyesini biliyor' },
+  { id: 'tb114', category: 'drama', startScore: 10, butText: 'kıskanınca doğrudan söylemek yerine soğuk "iyi eğlenmeler" yazıyor' },
+  { id: 'tb115', category: 'drama', startScore: 10, butText: 'kavgada haksız olduğunu bilse bile 10 dk daha inatlaşıyor' },
+  { id: 'tb116', category: 'drama', startScore: 10, butText: 'bir sorunu konuşmak yerine önce en yakın arkadaşına anlatıyor' },
+  { id: 'tb117', category: 'drama', startScore: 10, butText: 'senin takip ettiğin yeni kişileri her hafta inceliyor' },
+  { id: 'tb118', category: 'drama', startScore: 10, butText: 'kırıldığı zaman 1 gün "bir şey yok" deyip sonra patlıyor' },
+  { id: 'tb119', category: 'drama', startScore: 10, butText: 'eski sevgilisinin gönderilerini hâlâ silmemiş' },
+  { id: 'tb120', category: 'drama', startScore: 10, butText: 'her oyunda kaybettiği an "hile yaptın!" diye mızıkçılık yapıyor' },
+  { id: 'tb121', category: 'drama', startScore: 10, butText: 'arkadaş grubunda şakaları bazen bir tık abartıyor' },
+  { id: 'tb122', category: 'drama', startScore: 10, butText: 'kendisi eleştiriye açık değil ama seni sürekli eleştiriyor' },
+  { id: 'tb123', category: 'drama', startScore: 10, butText: 'sürekli "sen zaten hep böyle yapıyorsun" diye genelleme yapıyor' },
+  { id: 'tb124', category: 'drama', startScore: 10, butText: 'kıskandığında kendi telefonunda da "rahatsız etmeyin" açıyor' },
+  { id: 'tb125', category: 'drama', startScore: 10, butText: 'garsona sipariş yanlış gelince biraz sert konuşuyor' },
+  { id: 'tb126', category: 'drama', startScore: 10, butText: 'her hafta bir konuda küçük dramatik çıkış yapıyor' },
+  { id: 'tb127', category: 'drama', startScore: 10, butText: 'barışmak için asla ilk mesajı atmıyor, hep senden bekliyor' },
+  { id: 'tb128', category: 'drama', startScore: 10, butText: 'yeni bir plan çıktığında seninle olan planı erteliyor' },
+  { id: 'tb129', category: 'drama', startScore: 10, butText: 'küçük şakalara aşırı ciddiyetle alınıp 2 saat küsüyor' },
+  { id: 'tb130', category: 'drama', startScore: 10, butText: 'her tartışmayı "tamam sen haklısın" deyip geçiştiriyor' },
+  { id: 'tb131', category: 'drama', startScore: 10, butText: 'eski hoşlandığı kişiyle aynı ortamda hâlâ çok samimi' },
+  { id: 'tb132', category: 'drama', startScore: 10, butText: 'kötü haber vermeden önce "otur, sana bir şey diyeceğim" diyor' },
+  { id: 'tb133', category: 'drama', startScore: 10, butText: 'telefonuna gelen her bildirimde ekranı hızla kapatıyor' },
+  { id: 'tb134', category: 'drama', startScore: 10, butText: 'trafikte her arabayla küçük bir yarışa giriyor' },
+
+  // Yükselten Yeşil (26) — lower start scores boosted by huge green flags!
+  { id: 'tb135', category: 'boost', startScore: 5, butText: 'çok güzel yemek yapıyor ve mutfağı da kendisi topluyor' },
+  { id: 'tb136', category: 'boost', startScore: 4, butText: 'her sabah kahveni hazırlayıp alnından öperek uyandırıyor' },
+  { id: 'tb137', category: 'boost', startScore: 6, butText: 'kedilere ve sokak hayvanlarına karşı dünyalar tatlısı' },
+  { id: 'tb138', category: 'boost', startScore: 5, butText: 'kriz anında aşırı sakin, çözüm odaklı ve güven veriyor' },
+  { id: 'tb139', category: 'boost', startScore: 4, butText: 'anlattığın en ufak detayı bile 6 ay sonra hatırlıyor' },
+  { id: 'tb140', category: 'boost', startScore: 6, butText: 'tartışmada asla sesini yükseltmeden hemen sarılıyor' },
+  { id: 'tb141', category: 'boost', startScore: 5, butText: 'harika müzik zevki var ve her yolda süper playlist açıyor' },
+  { id: 'tb142', category: 'boost', startScore: 4, butText: 'yorgun olduğunda hiç sormadan 20 dk omuz masajı yapıyor' },
+  { id: 'tb143', category: 'boost', startScore: 5, butText: 'ailene ve yakın arkadaşlarına kendi ailesi gibi özenli' },
+  { id: 'tb144', category: 'boost', startScore: 6, butText: 'seninle birlikte anı defteri tutup fotoğraf biriktiriyor' },
+  { id: 'tb145', category: 'boost', startScore: 5, butText: 'haksız olduğu an egosunu bırakıp içtenlikle özür diliyor' },
+  { id: 'tb146', category: 'boost', startScore: 4, butText: 'çoraptan ayakkabıya her kombini seni mutlu eden sürprizlerle dolu' },
+  { id: 'tb147', category: 'boost', startScore: 6, butText: 'fotoğraflarını 30 farklı açıdan sabırla ve harika çekiyor' },
+  { id: 'tb148', category: 'boost', startScore: 5, butText: 'dünyadaki en bulaşıcı gülüşe ve şahane mizah anlayışına sahip' },
+  { id: 'tb149', category: 'boost', startScore: 4, butText: 'özel gün beklemeden her fırsatta el yazısı not ve çiçek getiriyor' },
+  { id: 'tb150', category: 'boost', startScore: 6, butText: 'her buluşma sonrası "eve varınca yaz" diye uyumadan bekliyor' },
+  { id: 'tb151', category: 'boost', startScore: 5, butText: 'en sevdiğin tatlıyı, kahveyi ve çiçeği ezbere biliyor' },
+  { id: 'tb152', category: 'boost', startScore: 4, butText: 'stresli gününde senden tek karar beklemeden her şeyi organize ediyor' },
+  { id: 'tb153', category: 'boost', startScore: 5, butText: 'başarılarında senden bile çok sevinip herkesle gururla paylaşıyor' },
+  { id: 'tb154', category: 'boost', startScore: 6, butText: 'çok iyi dans ediyor ve mutfakta seni döndürerek dans ettiriyor' },
+  { id: 'tb155', category: 'boost', startScore: 5, butText: 'maddi/manevi her zorlukta hiç çekinmeden yanında kaya gibi duruyor' },
+  { id: 'tb156', category: 'boost', startScore: 4, butText: 'hasta olduğunda hemen kapında sıcak çorbayla beliriyor' },
+  { id: 'tb157', category: 'boost', startScore: 6, butText: 'bütün arkadaş ortamında elinden tutup gururla yanında taşıyor' },
+  { id: 'tb158', category: 'boost', startScore: 5, butText: 'tatil planlarını her ayrıntısıyla senin zevkine göre hazırlıyor' },
+  { id: 'tb159', category: 'boost', startScore: 4, butText: 'kıskançlıktan uzak ama aşırı sahiplenici ve saygılı' },
+  { id: 'tb160', category: 'boost', startScore: 5, butText: 'birlikte hiç konuşmadan dursan bile dünyanın en huzurlu insanı' },
+];

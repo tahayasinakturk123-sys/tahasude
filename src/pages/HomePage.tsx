@@ -32,6 +32,7 @@ import {
 import { triggerFloatingHearts, triggerSparkleBurst } from '../lib/confetti';
 import { MOODS, ROMANTIC_SAVE_MESSAGES } from '../lib/constants';
 import { AnniversaryBanner } from '../components/AnniversaryBanner';
+import { CouplePetCard } from '../components/CouplePetCard';
 import { LoveNudgeCard } from '../components/LoveNudgeCard';
 import { TimeTogetherCounter } from '../components/TimeTogetherCounter';
 import type { DailyMemory, MemoryPhoto } from '../types';
@@ -264,6 +265,9 @@ export const HomePage: React.FC = () => {
 
       {/* Two-Phone Live Touch Card */}
       <LoveNudgeCard />
+
+      {/* Shared Cute Puppy Companion */}
+      <CouplePetCard />
 
       {/* Hero Welcome Banner */}
       <section className="glass-card relative overflow-hidden p-5 sm:p-10">

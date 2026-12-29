@@ -19,6 +19,7 @@ import {
   Music,
   PenLine,
   Scale,
+  Sparkles,
   Timer,
   Trash2,
   Trophy,
@@ -47,10 +48,12 @@ import { BlindRankTab } from '../components/BlindRankTab';
 import { FlagsGameTab } from '../components/FlagsGameTab';
 import { LoveWordleTab } from '../components/LoveWordleTab';
 import { PrincessTreatmentTab } from '../components/PrincessTreatmentTab';
+import { TenButTab } from '../components/TenButTab';
 import type { FutureLetter, QuestionAnswer, SongItem } from '../types';
 
 type ExtraTab = 'questions' | 'games' | 'songs' | 'letters';
 type GameKey =
+  | 'tenbut'
   | 'princess'
   | 'songguess'
   | 'worldquiz'
@@ -66,6 +69,7 @@ type GameKey =
   | 'quiz';
 
 const GAME_KEYS: GameKey[] = [
+  'tenbut',
   'princess',
   'songguess',
   'worldquiz',
@@ -196,7 +200,8 @@ export const ExtrasPage: React.FC = () => {
           !a.question_id.startsWith('flag-') &&
           !a.question_id.startsWith('tierlist-') &&
           !a.question_id.startsWith('wordle-') &&
-          !a.question_id.startsWith('princess-'),
+          !a.question_id.startsWith('princess-') &&
+          !a.question_id.startsWith('tenbut-'),
       ),
     [answers],
   );
@@ -320,6 +325,7 @@ export const ExtrasPage: React.FC = () => {
   ];
 
   const games: Array<{ id: GameKey; label: string; icon: React.FC<{ className?: string }> }> = [
+    { id: 'tenbut', label: 'O 10/10 ama...', icon: Sparkles },
     { id: 'princess', label: 'Prenses Muamelesi?', icon: Crown },
     { id: 'songguess', label: 'Şarkıyı Bil', icon: Headphones },
     { id: 'worldquiz', label: 'Dünya Gezgini', icon: Globe },
@@ -623,6 +629,9 @@ export const ExtrasPage: React.FC = () => {
           </div>
 
           <div key={activeGame} className="animate-tab-enter">
+            {activeGame === 'tenbut' && (
+              <TenButTab answers={answers} onAnswerSaved={handleDilemmaSaved} />
+            )}
             {activeGame === 'princess' && (
               <PrincessTreatmentTab answers={answers} onAnswerSaved={handleDilemmaSaved} />
             )}
