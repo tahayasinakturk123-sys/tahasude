@@ -240,7 +240,7 @@ export const CouplePetCard: React.FC = () => {
       lastPushAtRef.current = now;
       void sendPartnerPush(couple.id, {
         title: `${updated.name} çok mutlu! 🐾`,
-        body: `${user?.display_name || 'Sevgilin'} ${updated.name}’ye ${def.actionText}`,
+        body: `${user?.display_name || 'Sevgilin'}, ${updated.name} için: ${def.actionText}`,
         tag: 'tahasude-pet',
       });
     }

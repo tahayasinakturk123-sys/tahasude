@@ -188,7 +188,7 @@ export function createDefaultPet(coupleId: string): CouplePetRecord {
   const now = new Date().toISOString();
   return {
     couple_id: coupleId,
-    name: 'Pati',
+    name: 'Tiramisu',
     breed: 'corgi',
     xp: 20,
     hunger: 85,
