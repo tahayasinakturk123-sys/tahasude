@@ -16,7 +16,17 @@ const PAST_TEXT_BY_KIND = new Map<string, string>(
 export const LoveNudgeCard: React.FC = () => {
   const { user, couple, members, mode, dataVersion, getMemberName, showToast, navigate } = useUniverse();
 
-  const [nudges, setNudges] = useState<LoveNudge[]>([]);
+  const nudgeCacheKey = couple ? `olu_nudges_cache_${couple.id}` : null;
+  const [nudges, setNudges] = useState<LoveNudge[]>(() => {
+    if (!couple) return [];
+    try {
+      const raw = localStorage.getItem(`olu_nudges_cache_${couple.id}`);
+      if (raw) return JSON.parse(raw) as LoveNudge[];
+    } catch {
+      // ignore
+    }
+    return [];
+  });
   const [noteOpen, setNoteOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [noteText, setNoteText] = useState('');
@@ -36,7 +46,16 @@ export const LoveNudgeCard: React.FC = () => {
     dataService
       .listNudges(couple.id, 15)
       .then((rows) => {
-        if (!cancelled) setNudges(rows);
+        if (!cancelled) {
+          setNudges(rows);
+          if (nudgeCacheKey) {
+            try {
+              localStorage.setItem(nudgeCacheKey, JSON.stringify(rows.slice(0, 5)));
+            } catch {
+              // ignore
+            }
+          }
+        }
       })
       .catch(() => {
         // Silent fallback to avoid noisy home banner if table unavailable

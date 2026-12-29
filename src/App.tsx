@@ -39,7 +39,7 @@ const AppContent: React.FC = () => {
       void import('./pages/CalendarPage');
       void import('./pages/ExtrasPage');
       void import('./pages/GalleryPage');
-    }, 1500);
+    }, 2200);
     return () => window.clearTimeout(timer);
   }, [couple]);
 

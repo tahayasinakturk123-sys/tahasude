@@ -1,5 +1,6 @@
 import { supabase } from '../supabase';
 import { YEAR_SUGGESTION_TITLES } from '../constants';
+import { writeCachedCouplePet, type CouplePetRecord } from '../couplePet';
 import type {
   Activity,
   BackupPayload,
@@ -34,11 +35,52 @@ import type {
 } from './DataService';
 
 const BUCKET = 'memory-photos';
+const BOOT_CACHE_KEY = 'olu_boot_cache_v1';
 const signedUrlCache = new Map<string, { url: string; expiresAt: number }>();
 const readCache = new Map<string, { data: unknown; expiresAt: number }>();
 const inflightReads = new Map<string, Promise<unknown>>();
 let cachedSession: SessionState | null = null;
 let sessionExpiresAt = 0;
+
+interface BootCachePayload {
+  userId: string;
+  session: SessionState;
+  years: YearRecord[];
+  cachedAt: number;
+}
+
+function readBootCache(userId: string): BootCachePayload | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(BOOT_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as BootCachePayload;
+    if (parsed?.userId === userId && parsed?.session?.couple && Array.isArray(parsed?.years)) {
+      return parsed;
+    }
+  } catch {
+    // ignore
+  }
+  return null;
+}
+
+function writeBootCache(payload: BootCachePayload) {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(BOOT_CACHE_KEY, JSON.stringify(payload));
+  } catch {
+    // ignore
+  }
+}
+
+function clearBootCache() {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.removeItem(BOOT_CACHE_KEY);
+  } catch {
+    // ignore
+  }
+}
 
 function invalidateSessionCache() {
   cachedSession = null;
@@ -152,30 +194,58 @@ async function getSignedPhotoUrlsBatch(
 export class SupabaseDataService implements DataService {
   readonly mode = 'supabase' as const;
 
-  async getSession(): Promise<SessionState> {
-    if (cachedSession && sessionExpiresAt > Date.now()) {
-      return cachedSession;
-    }
+  private async hydrateFromBootBundle(authUser: { id: string; email?: string }): Promise<SessionState> {
     const client = mustClient();
-    const { data: authData } = await client.auth.getUser();
-    const user = authData.user;
-    if (!user) {
-      invalidateSessionCache();
-      return { mode: 'supabase', user: null, couple: null, members: [] };
+    const { data: bundle, error: rpcErr } = await client.rpc('get_boot_bundle');
+
+    if (!rpcErr && bundle && typeof bundle === 'object') {
+      const b = bundle as {
+        profile?: { id?: string; display_name?: string; avatar_color?: string } | null;
+        couple?: Couple | null;
+        members?: CoupleMember[] | null;
+        years?: YearRecord[] | null;
+        pet?: CouplePetRecord | null;
+      };
+      const couple = b.couple || null;
+      const members = Array.isArray(b.members) ? b.members : [];
+      const years = Array.isArray(b.years) ? b.years : [];
+
+      const state: SessionState = {
+        mode: 'supabase',
+        user: {
+          id: authUser.id,
+          email: authUser.email,
+          display_name: b.profile?.display_name || authUser.email?.split('@')[0] || 'Kullanıcı',
+          avatar_color: b.profile?.avatar_color || '#E593B0',
+        },
+        couple,
+        members,
+      };
+      cachedSession = state;
+      sessionExpiresAt = Date.now() + 60_000;
+      if (couple) {
+        readCache.set(`years:${couple.id}`, { data: years, expiresAt: Date.now() + 60_000 });
+        writeBootCache({ userId: authUser.id, session: state, years, cachedAt: Date.now() });
+      }
+      if (b.pet?.couple_id) {
+        writeCachedCouplePet(b.pet);
+      }
+      return state;
     }
 
+    // Fallback: parallel direct queries if RPC unavailable
     const [{ data: profile }, { data: membership }] = await Promise.all([
-      client.from('profiles').select('id, display_name, avatar_color').eq('id', user.id).maybeSingle(),
-      client.from('couple_members').select('couple_id').eq('user_id', user.id).maybeSingle(),
+      client.from('profiles').select('id, display_name, avatar_color').eq('id', authUser.id).maybeSingle(),
+      client.from('couple_members').select('couple_id').eq('user_id', authUser.id).maybeSingle(),
     ]);
 
     if (!membership?.couple_id) {
       const state: SessionState = {
         mode: 'supabase',
         user: {
-          id: user.id,
-          email: user.email,
-          display_name: profile?.display_name || user.email?.split('@')[0] || 'Kullanıcı',
+          id: authUser.id,
+          email: authUser.email,
+          display_name: profile?.display_name || authUser.email?.split('@')[0] || 'Kullanıcı',
           avatar_color: profile?.avatar_color || '#E593B0',
         },
         couple: null,
@@ -186,25 +256,46 @@ export class SupabaseDataService implements DataService {
       return state;
     }
 
-    const [{ data: couple }, { data: members }] = await Promise.all([
+    const [{ data: couple }, { data: members }, { data: years }] = await Promise.all([
       client.from('couples').select('*').eq('id', membership.couple_id).single(),
       client.from('couple_members').select('*').eq('couple_id', membership.couple_id).order('joined_at'),
+      client.from('years').select('*').eq('couple_id', membership.couple_id).order('year_number'),
     ]);
 
     const state: SessionState = {
       mode: 'supabase',
       user: {
-        id: user.id,
-        email: user.email,
-        display_name: profile?.display_name || user.email?.split('@')[0] || 'Kullanıcı',
+        id: authUser.id,
+        email: authUser.email,
+        display_name: profile?.display_name || authUser.email?.split('@')[0] || 'Kullanıcı',
         avatar_color: profile?.avatar_color || '#E593B0',
       },
       couple: (couple as Couple) || null,
       members: (members as CoupleMember[]) || [],
     };
+    const yearList = (years as YearRecord[]) || [];
     cachedSession = state;
     sessionExpiresAt = Date.now() + 60_000;
+    if (state.couple) {
+      readCache.set(`years:${state.couple.id}`, { data: yearList, expiresAt: Date.now() + 60_000 });
+      writeBootCache({ userId: authUser.id, session: state, years: yearList, cachedAt: Date.now() });
+    }
     return state;
+  }
+
+  async getSession(): Promise<SessionState> {
+    if (cachedSession && sessionExpiresAt > Date.now()) {
+      return cachedSession;
+    }
+    const client = mustClient();
+    // Instant in-memory check (0ms network cost on cold load with persistSession: false)
+    const { data: sessData } = await client.auth.getSession();
+    const user = sessData.session?.user;
+    if (!user) {
+      invalidateSessionCache();
+      return { mode: 'supabase', user: null, couple: null, members: [] };
+    }
+    return this.hydrateFromBootBundle(user);
   }
 
   async signUp(): Promise<SessionState> {
@@ -216,18 +307,34 @@ export class SupabaseDataService implements DataService {
     invalidateCache();
     const client = mustClient();
     const email = resolveAllowedEmail(nameInput);
-    const { error } = await client.auth.signInWithPassword({ email, password });
-    if (error) {
-      if (/invalid login credentials/i.test(error.message)) {
+    const { data, error } = await client.auth.signInWithPassword({ email, password });
+    if (error || !data.user) {
+      if (error && /invalid login credentials/i.test(error.message)) {
         throw new Error('İsim veya şifre hatalı.');
       }
-      throw error;
+      throw error || new Error('İsim veya şifre hatalı.');
     }
-    return this.getSession();
+
+    // Fast path for repeat devices: enter HomePage immediately (0ms after auth) and refresh silently
+    const cached = readBootCache(data.user.id);
+    if (cached?.session?.couple) {
+      cachedSession = cached.session;
+      sessionExpiresAt = Date.now() + 60_000;
+      readCache.set(`years:${cached.session.couple.id}`, {
+        data: cached.years,
+        expiresAt: Date.now() + 60_000,
+      });
+      void this.hydrateFromBootBundle(data.user).catch(() => {});
+      return cached.session;
+    }
+
+    // Cold path: single Postgres RPC instead of 4 sequential round trips
+    return this.hydrateFromBootBundle(data.user);
   }
 
   async signOut(): Promise<void> {
     signedUrlCache.clear();
+    clearBootCache();
     invalidateSessionCache();
     invalidateCache();
     await mustClient().auth.signOut();

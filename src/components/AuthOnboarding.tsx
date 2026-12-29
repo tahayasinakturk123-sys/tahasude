@@ -291,7 +291,7 @@ export const AuthOnboarding: React.FC = () => {
         <div className="flex flex-col items-center">
           <div
             key={activeBubble}
-            className="animate-tab-enter relative mb-1 max-w-[270px] rounded-2xl border border-white/85 bg-white/90 px-3.5 py-1.5 text-center text-[11.5px] font-medium leading-snug text-stone-700 shadow-sm backdrop-blur-md dark:border-white/15 dark:bg-night-800/85 dark:text-stone-100"
+            className="animate-tab-enter relative mb-1 max-w-[270px] rounded-2xl border border-white/85 bg-white/90 px-3.5 py-1.5 text-center text-[11.5px] font-medium leading-snug text-stone-700 shadow-sm dark:border-white/15 dark:bg-night-800/90 dark:text-stone-100"
           >
             {activeBubble}
             <span
@@ -389,7 +389,7 @@ export const AuthOnboarding: React.FC = () => {
               type="button"
               disabled={busy}
               onClick={() => handleDigit(num)}
-              className="flex h-[64px] w-[64px] select-none items-center justify-center rounded-full border border-white/80 bg-white/65 font-display text-2xl font-semibold text-stone-800 shadow-sm backdrop-blur-md transition-transform duration-100 hover:bg-white/85 active:scale-90 active:bg-blush-100/80 disabled:opacity-60 dark:border-white/15 dark:bg-white/10 dark:text-white dark:hover:bg-white/15 dark:active:bg-white/25 sm:h-[68px] sm:w-[68px]"
+              className="flex h-[64px] w-[64px] select-none items-center justify-center rounded-full border border-white/80 bg-white/80 font-display text-2xl font-semibold text-stone-800 shadow-sm transition-transform duration-100 hover:bg-white/95 active:scale-90 active:bg-blush-100/90 disabled:opacity-60 dark:border-white/15 dark:bg-white/10 dark:text-white dark:hover:bg-white/15 dark:active:bg-white/25 sm:h-[68px] sm:w-[68px]"
             >
               {num}
             </button>
@@ -411,7 +411,7 @@ export const AuthOnboarding: React.FC = () => {
             type="button"
             disabled={busy}
             onClick={() => handleDigit('0')}
-            className="flex h-[64px] w-[64px] select-none items-center justify-center rounded-full border border-white/80 bg-white/65 font-display text-2xl font-semibold text-stone-800 shadow-sm backdrop-blur-md transition-transform duration-100 hover:bg-white/85 active:scale-90 active:bg-blush-100/80 disabled:opacity-60 dark:border-white/15 dark:bg-white/10 dark:text-white dark:hover:bg-white/15 dark:active:bg-white/25 sm:h-[68px] sm:w-[68px]"
+            className="flex h-[64px] w-[64px] select-none items-center justify-center rounded-full border border-white/80 bg-white/80 font-display text-2xl font-semibold text-stone-800 shadow-sm transition-transform duration-100 hover:bg-white/95 active:scale-90 active:bg-blush-100/90 disabled:opacity-60 dark:border-white/15 dark:bg-white/10 dark:text-white dark:hover:bg-white/15 dark:active:bg-white/25 sm:h-[68px] sm:w-[68px]"
           >
             0
           </button>

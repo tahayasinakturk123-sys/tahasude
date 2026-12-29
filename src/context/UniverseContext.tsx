@@ -196,11 +196,16 @@ export const UniverseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     refreshSession();
   }, [refreshSession]);
 
-  // Keep presence timestamp fresh and re-sync granted iOS Web Push subscriptions silently
+  // Keep presence timestamp fresh and re-sync granted iOS Web Push subscriptions after Home settles
   useEffect(() => {
     if (dataService.mode !== 'supabase' || !user?.id || !couple?.id) return;
-    void touchMemberLastSeen(couple.id, user.id);
-    void syncExistingPushSubscription(couple.id);
+    const coupleId = couple.id;
+    const userId = user.id;
+    const timer = window.setTimeout(() => {
+      void touchMemberLastSeen(coupleId, userId);
+      void syncExistingPushSubscription(coupleId);
+    }, 1200);
+    return () => window.clearTimeout(timer);
   }, [user?.id, couple?.id]);
 
   // Warn browser refresh/close if journal has unsaved changes

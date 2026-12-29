@@ -66,14 +66,25 @@ export const HomePage: React.FC = () => {
     geoBusy,
   } = useAtmosphere();
 
-  const [stats, setStats] = useState({
-    memories: 0,
-    goalsDone: 0,
-    goalsTotal: 0,
-    photos: 0,
-    years: 1,
-    spontaneousPending: 0,
-    activities: 0,
+  const statsCacheKey = couple && activeYear ? `olu_home_stats_${couple.id}_${activeYear.id}` : null;
+  const [stats, setStats] = useState(() => {
+    const empty = {
+      memories: 0,
+      goalsDone: 0,
+      goalsTotal: 0,
+      photos: 0,
+      years: 1,
+      spontaneousPending: 0,
+      activities: 0,
+    };
+    if (!couple || !activeYear) return empty;
+    try {
+      const raw = localStorage.getItem(`olu_home_stats_${couple.id}_${activeYear.id}`);
+      if (raw) return { ...empty, ...(JSON.parse(raw) as typeof empty) };
+    } catch {
+      // ignore
+    }
+    return empty;
   });
   const [flashback, setFlashback] = useState<{
     memory: DailyMemory;
@@ -154,7 +165,7 @@ export const HomePage: React.FC = () => {
       const distinctYearDays = new Set(
         yearMemories.filter((m) => m.visibility === 'shared').map((m) => m.memory_date),
       );
-      setStats({
+      const nextStats = {
         memories: distinctYearDays.size,
         goalsDone: goals.filter((g) => g.status === 'completed').length,
         goalsTotal: goals.length,
@@ -162,7 +173,15 @@ export const HomePage: React.FC = () => {
         years: years.length,
         spontaneousPending: spontaneous.filter((s) => !s.is_done).length,
         activities: activities.length,
-      });
+      };
+      setStats(nextStats);
+      if (statsCacheKey) {
+        try {
+          localStorage.setItem(statsCacheKey, JSON.stringify(nextStats));
+        } catch {
+          // ignore
+        }
+      }
 
       pickFlashback(sharedWithContent, photos);
     })();
