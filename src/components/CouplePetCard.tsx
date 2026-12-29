@@ -14,8 +14,10 @@ import {
   PUPPY_COUPLE_ADVICE,
   PUPPY_FUN_EFFECTS,
   PUPPY_SPEECHES,
+  readCachedCouplePet,
   resolveParentRoles,
   saveCouplePet,
+  writeCachedCouplePet,
   type CouplePetRecord,
   type PuppyAccessory,
   type PuppyAdvice,
@@ -160,12 +162,21 @@ export const CouplePetCard: React.FC = () => {
     [user?.display_name],
   );
 
-  const [pet, setPet] = useState<CouplePetRecord | null>(null);
+  const [pet, setPet] = useState<CouplePetRecord | null>(() =>
+    couple ? readCachedCouplePet(couple.id) || createDefaultPet(couple.id) : null,
+  );
   const [mood, setMood] = useState<PuppyMood>('idle');
   const [bouncing, setBouncing] = useState(false);
-  const [speech, setSpeech] = useState<string>('Hav! Bugün seni çok özledim 💕');
+  const [speech, setSpeech] = useState<string>(() => {
+    const initialPet = couple ? readCachedCouplePet(couple.id) || createDefaultPet(couple.id) : null;
+    const line = PUPPY_SPEECHES[Math.floor(Math.random() * PUPPY_SPEECHES.length)];
+    return formatPetText(line, parentRoles, initialPet?.name || 'Tiramisu');
+  });
   const [wardrobeOpen, setWardrobeOpen] = useState(false);
-  const [nameDraft, setNameDraft] = useState('');
+  const [nameDraft, setNameDraft] = useState<string>(() => {
+    const initialPet = couple ? readCachedCouplePet(couple.id) || createDefaultPet(couple.id) : null;
+    return initialPet?.name || 'Tiramisu';
+  });
   const [saving, setSaving] = useState(false);
 
   // Floating stage burst effects (GPU transform/opacity only, capped at 8)
@@ -173,7 +184,7 @@ export const CouplePetCard: React.FC = () => {
 
   // Advice state
   const [adviceOpen, setAdviceOpen] = useState(false);
-  const [adviceBannerVisible, setAdviceBannerVisible] = useState(false);
+  const [adviceBannerVisible, setAdviceBannerVisible] = useState<boolean>(() => Math.random() < 0.3);
   const [currentAdvice, setCurrentAdvice] = useState<PuppyAdvice>(() => pickRandomAdvice());
 
   const moodTimerRef = useRef<number | null>(null);
@@ -218,32 +229,26 @@ export const CouplePetCard: React.FC = () => {
   useEffect(() => {
     if (!couple) return;
     let cancelled = false;
+    // Sync immediately from local cache if couple changed after mount
+    const cached = readCachedCouplePet(couple.id) || createDefaultPet(couple.id);
+    setPet((prev) => (prev?.couple_id === couple.id ? prev : cached));
+    setNameDraft((prev) => (prev ? prev : cached.name));
+
     fetchCouplePet(couple.id, mode)
       .then((loaded) => {
         if (cancelled) return;
         setPet(loaded);
         setNameDraft(loaded.name);
-        const randomLine = formatPetText(
-          PUPPY_SPEECHES[Math.floor(Math.random() * PUPPY_SPEECHES.length)],
-          parentRoles,
-          loaded.name,
-        );
-        setSpeech(randomLine);
-        if (Math.random() < 0.3) {
-          setAdviceBannerVisible(true);
-        }
       })
       .catch(() => {
         if (!cancelled) {
-          const fallback = createDefaultPet(couple.id);
-          setPet(fallback);
-          setNameDraft(fallback.name);
+          setPet((prev) => prev || cached);
         }
       });
     return () => {
       cancelled = true;
     };
-  }, [couple, mode, parentRoles]);
+  }, [couple, mode]);
 
   // Realtime sync between Taha & Asude's iPhones
   useEffect(() => {
@@ -264,6 +269,7 @@ export const CouplePetCard: React.FC = () => {
           if (!incoming?.couple_id) return;
           // Ignore older incoming updates if a local save is queued
           if (pendingSaveRef.current && incoming.xp < pendingSaveRef.current.xp) return;
+          writeCachedCouplePet(incoming);
           setPet(incoming);
           setNameDraft(incoming.name);
           if (incoming.last_action_by && incoming.last_action_by !== user?.display_name) {
@@ -292,10 +298,11 @@ export const CouplePetCard: React.FC = () => {
     };
   }, [mode]);
 
-  if (!pet || !couple) return null;
+  const currentPet = couple ? pet ?? (readCachedCouplePet(couple.id) || createDefaultPet(couple.id)) : null;
+  if (!couple || !currentPet) return null;
 
-  const liveStats = computeLiveStats(pet);
-  const levelInfo = getPetLevelInfo(pet.xp);
+  const liveStats = computeLiveStats(currentPet);
+  const levelInfo = getPetLevelInfo(currentPet.xp);
 
   const spawnStageBurst = (particles: string[], badgeText?: string) => {
     const newItems: StageFloatItem[] = [];
@@ -370,11 +377,11 @@ export const CouplePetCard: React.FC = () => {
     const formattedSpeech = formatPetText(
       def.speeches[Math.floor(Math.random() * def.speeches.length)],
       parentRoles,
-      pet.name,
+      currentPet.name,
     );
     triggerAnimation(def.mood, action === 'sleep' ? 3600 : 2500);
     setSpeech(formattedSpeech);
-    spawnStageBurst(def.particles, formatPetText(def.badge, parentRoles, pet.name));
+    spawnStageBurst(def.particles, formatPetText(def.badge, parentRoles, currentPet.name));
 
     if (e) {
       if (action === 'pet' || action === 'feed') triggerFloatingHearts(e.clientX, e.clientY);
@@ -382,8 +389,8 @@ export const CouplePetCard: React.FC = () => {
     }
 
     const updated: CouplePetRecord = {
-      ...pet,
-      xp: pet.xp + def.xpGain,
+      ...currentPet,
+      xp: currentPet.xp + def.xpGain,
       hunger: clampStat(liveStats.hunger + def.hungerDelta),
       happiness: clampStat(liveStats.happiness + def.happinessDelta),
       energy: clampStat(liveStats.energy + def.energyDelta),
@@ -393,7 +400,7 @@ export const CouplePetCard: React.FC = () => {
     };
 
     setPet(updated);
-    maybeNotifyLevelUp(pet.xp, updated.xp, updated.name);
+    maybeNotifyLevelUp(currentPet.xp, updated.xp, updated.name);
     queueSavePet(updated, 500);
     maybeSendPush(updated.name, def.actionText);
   };
@@ -404,9 +411,9 @@ export const CouplePetCard: React.FC = () => {
     e?: React.MouseEvent<HTMLElement>,
   ) => {
     lastEffectIdRef.current = effect.id;
-    const line = formatPetText(effect.speech, parentRoles, pet.name);
-    const badge = formatPetText(effect.badge, parentRoles, pet.name);
-    const actionText = formatPetText(effect.actionText, parentRoles, pet.name);
+    const line = formatPetText(effect.speech, parentRoles, currentPet.name);
+    const badge = formatPetText(effect.badge, parentRoles, currentPet.name);
+    const actionText = formatPetText(effect.actionText, parentRoles, currentPet.name);
     const gain = xpOverride ?? effect.xpGain;
 
     triggerAnimation(effect.mood, effect.mood === 'zoomies' || effect.mood === 'dance' ? 2800 : 2400);
@@ -422,8 +429,8 @@ export const CouplePetCard: React.FC = () => {
     }
 
     const updated: CouplePetRecord = {
-      ...pet,
-      xp: pet.xp + gain,
+      ...currentPet,
+      xp: currentPet.xp + gain,
       happiness: clampStat(liveStats.happiness + 6),
       last_action_by: user?.display_name || parentRoles.selfName,
       last_action_text: actionText,
@@ -431,7 +438,7 @@ export const CouplePetCard: React.FC = () => {
     };
 
     setPet(updated);
-    maybeNotifyLevelUp(pet.xp, updated.xp, updated.name);
+    maybeNotifyLevelUp(currentPet.xp, updated.xp, updated.name);
     queueSavePet(updated, 700);
     maybeSendPush(updated.name, actionText);
   };
@@ -458,7 +465,7 @@ export const CouplePetCard: React.FC = () => {
           formatPetText(
             '💡 {self}, {other} ile bugün şunu yapın bence!',
             parentRoles,
-            pet.name,
+            currentPet.name,
           ),
         );
         spawnStageBurst(['💡', '✨', '💕'], 'Tavsiye! 💡');
@@ -481,21 +488,21 @@ export const CouplePetCard: React.FC = () => {
     const msg = formatPetText(
       'Aferin {self} & {other}! Birlikte yaptınız, ben de biraz daha büyüdüm! 🐾💕',
       parentRoles,
-      pet.name,
+      currentPet.name,
     );
     setSpeech(msg);
     spawnStageBurst(['🎉', '💖', '🐾', '✨'], '+15 XP! 🌟');
 
     const updated: CouplePetRecord = {
-      ...pet,
-      xp: pet.xp + 15,
+      ...currentPet,
+      xp: currentPet.xp + 15,
       happiness: clampStat(liveStats.happiness + 15),
       last_action_by: user?.display_name || parentRoles.selfName,
       last_action_text: 'tavsiyemi yaptı 🎉',
       last_care_at: new Date().toISOString(),
     };
     setPet(updated);
-    maybeNotifyLevelUp(pet.xp, updated.xp, updated.name);
+    maybeNotifyLevelUp(currentPet.xp, updated.xp, updated.name);
     showToast(`🎉 +15 XP! ${updated.name} gururla büyüyor!`, 'romantic');
     const saved = await flushPendingSave(updated);
     if (saved) setPet(saved);
@@ -513,10 +520,10 @@ export const CouplePetCard: React.FC = () => {
     setSaving(true);
     try {
       const next: CouplePetRecord = {
-        ...pet,
+        ...currentPet,
         ...patch,
         last_action_by: user?.display_name || parentRoles.selfName,
-        last_action_text: toastMsg ? 'yeni tarz yaptı ✨' : pet.last_action_text,
+        last_action_text: toastMsg ? 'yeni tarz yaptı ✨' : currentPet.last_action_text,
       };
       setPet(next);
       triggerAnimation('happy', 1800);
@@ -579,7 +586,7 @@ export const CouplePetCard: React.FC = () => {
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-1.5">
             <h2 className="font-display text-2xl font-bold leading-none text-stone-900 dark:text-white">
-              {pet.name}
+              {currentPet.name}
             </h2>
             <span className="pill-badge bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-200">
               Lv {levelInfo.level} · {levelInfo.stageLabel}
@@ -657,7 +664,7 @@ export const CouplePetCard: React.FC = () => {
           type="button"
           onClick={handlePuppyTap}
           className="group relative z-10 mt-1 cursor-pointer focus:outline-none"
-          aria-label={`${pet.name}’ye dokun ve sürpriz efekt gör`}
+          aria-label={`${currentPet.name}’ye dokun ve sürpriz efekt gör`}
           title="Sürpriz efekt için dokun!"
         >
           <div
@@ -665,9 +672,9 @@ export const CouplePetCard: React.FC = () => {
             style={{ transform: `scale(${levelInfo.scale})` }}
           >
             <PuppyAvatar
-              breed={pet.breed}
-              accessory={pet.accessory}
-              collarColor={pet.collar_color}
+              breed={currentPet.breed}
+              accessory={currentPet.accessory}
+              collarColor={currentPet.collar_color}
               mood={mood}
               bouncing={bouncing}
               level={levelInfo.level}
@@ -678,13 +685,13 @@ export const CouplePetCard: React.FC = () => {
 
         {/* Last care activity chip */}
         <p className="relative z-10 mt-1 text-[11px] font-medium text-stone-500 dark:text-stone-400">
-          {pet.last_action_by && pet.last_action_text ? (
+          {currentPet.last_action_by && currentPet.last_action_text ? (
             <>
-              <strong className="text-stone-700 dark:text-stone-200">{pet.last_action_by}</strong>{' '}
-              {formatRelativeTurkish(pet.last_care_at)} {pet.last_action_text}
+              <strong className="text-stone-700 dark:text-stone-200">{currentPet.last_action_by}</strong>{' '}
+              {formatRelativeTurkish(currentPet.last_care_at)} {currentPet.last_action_text}
             </>
           ) : (
-            `Sürpriz efekt için ${pet.name}’ye dokun! 🐾`
+            `Sürpriz efekt için ${currentPet.name}’ye dokun! 🐾`
           )}
         </p>
       </div>
@@ -696,7 +703,7 @@ export const CouplePetCard: React.FC = () => {
           onClick={handleToggleAdvice}
           className="animate-tab-enter mt-2.5 flex w-full items-center justify-between gap-2 rounded-2xl bg-gradient-to-r from-amber-50/95 via-cream-50 to-blush-50/90 px-3.5 py-2 text-left text-xs font-semibold text-amber-900 ring-1 ring-amber-200/70 transition hover:brightness-98 active:scale-[0.99] dark:from-amber-500/15 dark:via-night-800/80 dark:to-blush-500/15 dark:text-amber-100 dark:ring-amber-400/25"
         >
-          <span>💡 {pet.name}’nun size küçük bir tavsiyesi var!</span>
+          <span>💡 {currentPet.name}’nun size küçük bir tavsiyesi var!</span>
           <span className="shrink-0 text-[11px] underline decoration-amber-400/80 underline-offset-2">
             Gör
           </span>
@@ -708,7 +715,7 @@ export const CouplePetCard: React.FC = () => {
         <div className="animate-tab-enter mt-3 rounded-3xl bg-gradient-to-br from-amber-50/95 via-white/95 to-blush-50/90 p-3.5 ring-1 ring-amber-200/80 dark:from-amber-500/15 dark:via-night-900/85 dark:to-blush-500/15 dark:ring-amber-300/25">
           <div className="flex items-center justify-between gap-2">
             <span className="pill-badge bg-amber-100 text-amber-800 dark:bg-amber-500/25 dark:text-amber-100">
-              {currentAdvice.emoji} {pet.name}’nun Tavsiyesi · {currentAdvice.category}
+              {currentAdvice.emoji} {currentPet.name}’nun Tavsiyesi · {currentAdvice.category}
             </span>
             <button
               type="button"
@@ -720,7 +727,7 @@ export const CouplePetCard: React.FC = () => {
             </button>
           </div>
           <p className="mt-2 text-sm font-medium leading-relaxed text-stone-800 dark:text-stone-100">
-            {formatPetText(currentAdvice.text, parentRoles, pet.name)}
+            {formatPetText(currentAdvice.text, parentRoles, currentPet.name)}
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             <button
@@ -833,7 +840,7 @@ export const CouplePetCard: React.FC = () => {
                   type="button"
                   onClick={() => void handleCustomize({ breed: b.id as PuppyBreed })}
                   className={`flex flex-col items-center gap-0.5 rounded-2xl px-2 py-2 text-xs font-semibold transition active:scale-95 ${
-                    pet.breed === b.id
+                    currentPet.breed === b.id
                       ? 'bg-gradient-to-br from-blush-100 to-lavender-100 text-stone-900 ring-2 ring-blush-400 dark:from-blush-500/25 dark:to-lavender-500/25 dark:text-white'
                       : 'bg-white/80 text-stone-600 ring-1 ring-stone-200/60 dark:bg-white/5 dark:text-stone-300 dark:ring-white/10'
                   }`}
@@ -853,7 +860,7 @@ export const CouplePetCard: React.FC = () => {
             <div className="no-scrollbar flex flex-nowrap gap-1.5 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible">
               {PUPPY_ACCESSORIES.map((acc) => {
                 const locked = levelInfo.level < acc.minLevel;
-                const active = pet.accessory === acc.id;
+                const active = currentPet.accessory === acc.id;
                 return (
                   <button
                     key={acc.id}
@@ -889,7 +896,7 @@ export const CouplePetCard: React.FC = () => {
                   type="button"
                   onClick={() => void handleCustomize({ collar_color: c.id as PuppyCollar })}
                   className={`flex items-center gap-1.5 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-stone-700 transition active:scale-95 dark:bg-white/5 dark:text-stone-200 ${
-                    pet.collar_color === c.id ? 'ring-2 ring-stone-800 dark:ring-white' : 'ring-1 ring-stone-200/70 dark:ring-white/10'
+                    currentPet.collar_color === c.id ? 'ring-2 ring-stone-800 dark:ring-white' : 'ring-1 ring-stone-200/70 dark:ring-white/10'
                   }`}
                 >
                   <span className="h-3.5 w-3.5 rounded-full" style={{ backgroundColor: c.hex }} />

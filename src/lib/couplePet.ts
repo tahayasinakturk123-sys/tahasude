@@ -547,6 +547,25 @@ function localKey(coupleId: string): string {
   return `olu_couple_pet_${coupleId}`;
 }
 
+export function readCachedCouplePet(coupleId: string): CouplePetRecord | null {
+  try {
+    const raw = localStorage.getItem(localKey(coupleId));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as CouplePetRecord;
+    return parsed?.couple_id ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+export function writeCachedCouplePet(pet: CouplePetRecord): void {
+  try {
+    localStorage.setItem(localKey(pet.couple_id), JSON.stringify(pet));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
 export async function fetchCouplePet(
   coupleId: string,
   mode: 'supabase' | 'local',
@@ -558,7 +577,9 @@ export async function fetchCouplePet(
       .eq('couple_id', coupleId)
       .maybeSingle();
     if (!error && data) {
-      return data as CouplePetRecord;
+      const record = data as CouplePetRecord;
+      writeCachedCouplePet(record);
+      return record;
     }
     const fresh = createDefaultPet(coupleId);
     const { data: inserted } = await supabase
@@ -566,21 +587,15 @@ export async function fetchCouplePet(
       .upsert(fresh, { onConflict: 'couple_id' })
       .select('*')
       .maybeSingle();
-    return (inserted as CouplePetRecord) || fresh;
+    const finalRecord = (inserted as CouplePetRecord) || fresh;
+    writeCachedCouplePet(finalRecord);
+    return finalRecord;
   }
 
-  try {
-    const raw = localStorage.getItem(localKey(coupleId));
-    if (raw) return JSON.parse(raw) as CouplePetRecord;
-  } catch {
-    // ignore
-  }
+  const cached = readCachedCouplePet(coupleId);
+  if (cached) return cached;
   const fresh = createDefaultPet(coupleId);
-  try {
-    localStorage.setItem(localKey(coupleId), JSON.stringify(fresh));
-  } catch {
-    // ignore
-  }
+  writeCachedCouplePet(fresh);
   return fresh;
 }
 
@@ -592,6 +607,7 @@ export async function saveCouplePet(
     ...pet,
     updated_at: new Date().toISOString(),
   };
+  writeCachedCouplePet(next);
 
   if (mode === 'supabase' && supabase) {
     const { data, error } = await supabase
@@ -599,13 +615,12 @@ export async function saveCouplePet(
       .upsert(next, { onConflict: 'couple_id' })
       .select('*')
       .single();
-    if (!error && data) return data as CouplePetRecord;
+    if (!error && data) {
+      const saved = data as CouplePetRecord;
+      writeCachedCouplePet(saved);
+      return saved;
+    }
   }
 
-  try {
-    localStorage.setItem(localKey(pet.couple_id), JSON.stringify(next));
-  } catch {
-    // ignore
-  }
   return next;
 }
