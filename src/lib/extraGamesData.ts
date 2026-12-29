@@ -1350,3 +1350,212 @@ export const WORDLE_WORDS: WordleWordItem[] = [
   { word: 'SÖZLÜ', category: 'daily' },
   { word: 'KASET', category: 'daily' },
 ];
+
+// ----------------------------------------------------------------------------
+// 6. OLMASI GEREKEN Mİ? PRENSES MUAMELESİ Mİ? (160 Scenarios, 6 Categories)
+// ----------------------------------------------------------------------------
+export type PrincessCategory =
+  | 'all'
+  | 'date'
+  | 'care'
+  | 'romantic'
+  | 'communication'
+  | 'digital'
+  | 'debated'
+  | 'custom'
+  | 'waiting';
+
+export type PrincessChoice = 'bare' | 'princess';
+
+export interface PrincessScenarioItem {
+  id: string;
+  category: 'date' | 'care' | 'romantic' | 'communication' | 'digital' | 'debated';
+  text: string;
+}
+
+export const PRINCESS_CATEGORIES: Array<{
+  id: Exclude<PrincessCategory, 'custom' | 'waiting'>;
+  label: string;
+}> = [
+  { id: 'all', label: 'Tümü' },
+  { id: 'date', label: 'Buluşma & Dışarıda 👠' },
+  { id: 'care', label: 'Günlük Özen ☕' },
+  { id: 'romantic', label: 'Romantik & Sürpriz 💐' },
+  { id: 'communication', label: 'İletişim & İlgi 💌' },
+  { id: 'digital', label: 'Sosyal & Dijital 📱' },
+  { id: 'debated', label: 'Tartışmalı & Abartı 👑' },
+];
+
+export const PRINCESS_SCENARIOS: PrincessScenarioItem[] = [
+  // Buluşma & Dışarıda (27)
+  { id: 'pt1', category: 'date', text: 'Buluşmada arabanın veya mekânın kapısını açması' },
+  { id: 'pt2', category: 'date', text: 'Yolda yürürken trafik tarafında kendisinin yürümesi' },
+  { id: 'pt3', category: 'date', text: 'Hava soğuyunca hiç sormadan ceketini sana vermesi' },
+  { id: 'pt4', category: 'date', text: 'İlk buluşmada hesabı tamamen kendisinin ödemesi' },
+  { id: 'pt5', category: 'date', text: 'Buluşma yerini ve rezervasyonu önceden halletmesi' },
+  { id: 'pt6', category: 'date', text: 'Ağır çanta veya poşetleri senin elinden alması' },
+  { id: 'pt7', category: 'date', text: 'Topuklu veya dar ayakkabıyla yürürken kolunu/adımlarını sana uydurması' },
+  { id: 'pt8', category: 'date', text: 'Akşam seni mutlaka kapına kadar bırakması' },
+  { id: 'pt9', category: 'date', text: 'Sandalyeyi senin oturman için hafifçe çekmesi' },
+  { id: 'pt10', category: 'date', text: 'Gideceğiniz yere arabayla gelip kapıdan alması' },
+  { id: 'pt11', category: 'date', text: 'Restoranda en iyi manzaralı/rahat koltuğu sana bırakması' },
+  { id: 'pt12', category: 'date', text: 'Siparişini aklında tutup garson gelince senin adına söylemesi' },
+  { id: 'pt13', category: 'date', text: 'Sırada beklerken güneş geliyorsa önüne geçip gölge yapması' },
+  { id: 'pt14', category: 'date', text: 'Buluşma bittikten sonra taksi veya ulaşımını takip edip güvenle vardığından emin olması' },
+  { id: 'pt15', category: 'date', text: 'Yağmurda şemsiyeyi tamamen senin üstüne eğip kendi omzunun ıslanması' },
+  { id: 'pt16', category: 'date', text: 'Sırf sen sevdiğin için hiç sevmediği bir kafeye/yere gitmesi' },
+  { id: 'pt17', category: 'date', text: 'Dışarıdayken telefonunu masaya ters koyup tüm ilgisini sana vermesi' },
+  { id: 'pt18', category: 'date', text: 'Gidilen şehirde veya AVM’de önce senin istediğin mağazaya girmesi' },
+  { id: 'pt19', category: 'date', text: 'Buluşmaya giderken temiz, özenli ve güzel kokulu hazırlanması' },
+  { id: 'pt20', category: 'date', text: 'Kalabalıkta elinden tutup seni kaybetmeden yönlendirmesi' },
+  { id: 'pt21', category: 'date', text: 'Sinemaya girmeden sevdiğin içeceği ve atıştırmalığı hazır alması' },
+  { id: 'pt22', category: 'date', text: 'Fotoğraf çekilirken sabırla 25 farklı açıdan fotoğrafını çekmesi' },
+  { id: 'pt23', category: 'date', text: 'Buluşmaya 10 dk geç kalacağında önceden arayıp haber vermesi' },
+  { id: 'pt24', category: 'date', text: 'Kafede otururken üşüdüğünü görünce garsondan battaniye istemesi' },
+  { id: 'pt25', category: 'date', text: 'İlk yemek lokmasını senin tabağına bırakması veya tadına bakman için uzatması' },
+  { id: 'pt26', category: 'date', text: 'Yemek gelince soğumasın diye etini kesip veya balığını ayıklayıp vermesi' },
+  { id: 'pt27', category: 'date', text: 'Taksiye binerken başını çarpmasın diye elini kapı üstüne koyması' },
+
+  // Günlük Özen (27)
+  { id: 'pt28', category: 'care', text: 'Su içmeyi unuttuğunu bilip arada "su içtin mi?" diye hatırlatması' },
+  { id: 'pt29', category: 'care', text: 'Hasta olduğunda kapına çorba, meyve veya ilaç göndermesi' },
+  { id: 'pt30', category: 'care', text: 'Hava durumuna bakıp "bugün yağmur var, şemsiye al" yazması' },
+  { id: 'pt31', category: 'care', text: 'Önemli sınav, iş veya sunum öncesi başarılar mesajı atması' },
+  { id: 'pt32', category: 'care', text: 'Sevdiğin kahveyi veya atıştırmalığı hiç sormadan ezbere bilmesi' },
+  { id: 'pt33', category: 'care', text: 'Evde uyuyakaldığında üstünü nazikçe battaniyeyle örtmesi' },
+  { id: 'pt34', category: 'care', text: 'Yorgun olduğun gün bulaşığı veya ev işini tek başına halletmesi' },
+  { id: 'pt35', category: 'care', text: 'Sabah uyanınca sevdiğin gibi kahve veya çay hazırlaması' },
+  { id: 'pt36', category: 'care', text: 'Şarjının az kaldığını bilip çantasında ekstra powerbank/kablo taşıması' },
+  { id: 'pt37', category: 'care', text: 'Aç olduğunu hissettiği an "ne yiyelim?" diye düşünmeden çözüm üretmesi' },
+  { id: 'pt38', category: 'care', text: 'Çantan ağırlaşmadan içindeki su şişesi veya küçük eşyaları taşıması' },
+  { id: 'pt39', category: 'care', text: 'Saçında veya kıyafetinde bir şey kalmışsa sessizce düzeltmesi' },
+  { id: 'pt40', category: 'care', text: 'Acıktığında sinirleneceğini bilip yanında çikolata/kraker bulundurması' },
+  { id: 'pt41', category: 'care', text: 'Aylık özel günlerinde çikolata, sıcak su torbası ve ekstra sabırla yanında olması' },
+  { id: 'pt42', category: 'care', text: 'Yorucu günün sonunda 15 dakikalık omuz/ayak masajı yapması' },
+  { id: 'pt43', category: 'care', text: 'Sabah erken kalkacağında alarmını senin için kurup uyandırması' },
+  { id: 'pt44', category: 'care', text: 'Banyo sonrası havlunu veya pijamanı önceden hazırlaması' },
+  { id: 'pt45', category: 'care', text: 'Market alışverişinde aklına gelip sevdiğin yoğurt/meyveyi de sepete atması' },
+  { id: 'pt46', category: 'care', text: 'Ayakkabın vurduğunda yara bandı bulup getirmesi' },
+  { id: 'pt47', category: 'care', text: 'Yemek yaparken ocağın başındaki sıcak/zor kısmı üstlenmesi' },
+  { id: 'pt48', category: 'care', text: 'Saçın rüzgârda dağılınca tokanı çıkarıp bağlamaya yardım etmesi' },
+  { id: 'pt49', category: 'care', text: 'Sırf sen sevdiğin için evdeki ışıkları sarı/loş ayarlaması' },
+  { id: 'pt50', category: 'care', text: 'Uzun yolculukta başını yaslayabileceğin yastık veya omzunu ayarlaması' },
+  { id: 'pt51', category: 'care', text: 'Stresli olduğunda o gün senden hiçbir karar beklemeyip her şeyi organize etmesi' },
+  { id: 'pt52', category: 'care', text: 'Kışın sabah sen binmeden önce arabayı ısıtması' },
+  { id: 'pt53', category: 'care', text: 'Tatil bavulunda senin unutabileceğin şeyleri ekstra kontrol etmesi' },
+  { id: 'pt54', category: 'care', text: 'Kavanoz kapağını, şişeyi veya zor paketleri hiç laf etmeden açması' },
+
+  // Romantik & Sürpriz (27)
+  { id: 'pt55', category: 'romantic', text: 'Özel bir gün yokken durup dururken çiçek alması' },
+  { id: 'pt56', category: 'romantic', text: 'Ay dönümü ve yıl dönümü tarihlerini hatırlayıp kutlaması' },
+  { id: 'pt57', category: 'romantic', text: 'Beğendiğini 2 ay önce söylediğin küçük bir şeyi gizlice alıp sürpriz yapması' },
+  { id: 'pt58', category: 'romantic', text: 'Doğum gününde gece tam 00:00’da ilk kutlayan kişi olması' },
+  { id: 'pt59', category: 'romantic', text: 'El yazısıyla uzun ve duygusal bir aşk mektubu yazması' },
+  { id: 'pt60', category: 'romantic', text: 'Yolda yürürken aniden durup alnından öpmesi' },
+  { id: 'pt61', category: 'romantic', text: 'Cebine veya çantana gizlice "seni seviyorum" notu bırakması' },
+  { id: 'pt62', category: 'romantic', text: 'Sırf senin için romantik bir akşam yemeği planlayıp mum yakması' },
+  { id: 'pt63', category: 'romantic', text: 'İlk buluşmanın olduğu yere her yıl dönümünde tekrar götürmesi' },
+  { id: 'pt64', category: 'romantic', text: 'Birlikte çekildiğiniz fotoğraflardan fiziksel albüm hazırlaması' },
+  { id: 'pt65', category: 'romantic', text: 'Sana özel bir şarkı listesi (playlist) oluşturması' },
+  { id: 'pt66', category: 'romantic', text: 'Kalabalık içinde bile herkesin önünde elini tutmaktan gurur duyması' },
+  { id: 'pt67', category: 'romantic', text: 'Gecenin bir yarısı "çık, dışarıdayım" deyip sürpriz tatlı getirmesi' },
+  { id: 'pt68', category: 'romantic', text: 'Sana ait küçük bir eşyayı (toka, bileklik, fotoğraf) hep yanında taşıması' },
+  { id: 'pt69', category: 'romantic', text: 'Doğum gününde tüm arkadaşlarını gizlice toplayıp sürpriz parti yapması' },
+  { id: 'pt70', category: 'romantic', text: 'Yüzlerce fotoğraf içinden en sevdiğin kareyi telefon kilit ekranı yapması' },
+  { id: 'pt71', category: 'romantic', text: 'Sıradan bir çarşamba gününü "bugün bizim günümüz" deyip kutlaması' },
+  { id: 'pt72', category: 'romantic', text: 'Uzaktayken kapına sürpriz kahve veya pasta siparişi vermesi' },
+  { id: 'pt73', category: 'romantic', text: 'Birlikte yıldız izlemeye battaniye ve termosla götürmesi' },
+  { id: 'pt74', category: 'romantic', text: 'Her buluşmada sanki ilk günkü gibi heyecanlanıp özen göstermesi' },
+  { id: 'pt75', category: 'romantic', text: 'Sana ait sevdiği özellikleri maddeler hâlinde not defterinde biriktirmesi' },
+  { id: 'pt76', category: 'romantic', text: 'Senin için küçük bir hediye kutusu hazırlayıp her şeyi el emeğiyle paketlemesi' },
+  { id: 'pt77', category: 'romantic', text: 'Tatil planını uçak bileti dahil her şeyiyle sürpriz hazırlaması' },
+  { id: 'pt78', category: 'romantic', text: 'Saçını/tırnağını/yeni kıyafetini ilk anda fark edip iltifat etmesi' },
+  { id: 'pt79', category: 'romantic', text: 'Uykudan önce hikâye veya günün en tatlı anısını anlatması' },
+  { id: 'pt80', category: 'romantic', text: 'Ellerini avucuna alıp ısıtarak yürümeye devam etmesi' },
+  { id: 'pt81', category: 'romantic', text: 'Böyle ikinize özel dijital bir anı evreni/uygulama yapması!' },
+
+  // İletişim & İlgi (27)
+  { id: 'pt82', category: 'communication', text: 'Duygularını ve düşüncelerini saklamadan açıkça konuşması' },
+  { id: 'pt83', category: 'communication', text: 'Tartışmada asla sesini yükseltmeden veya kırıcı konuşmadan dinlemesi' },
+  { id: 'pt84', category: 'communication', text: 'Haksız olduğunu fark ettiğinde egosunu bırakıp özür dilemesi' },
+  { id: 'pt85', category: 'communication', text: 'Her sabah "günaydın" ve her gece "iyi geceler" mesajını aksatmaması' },
+  { id: 'pt86', category: 'communication', text: 'Eve güvenle vardığını bilmek için "varınca yaz" demesi' },
+  { id: 'pt87', category: 'communication', text: 'Gün içinde anlattığın küçük olayları ve arkadaş isimlerini hatırlaması' },
+  { id: 'pt88', category: 'communication', text: 'Ses tonundan moralinin bozuk olduğunu hemen fark etmesi' },
+  { id: 'pt89', category: 'communication', text: 'Kıskandığında öfkelenmek yerine tatlıca ve dürüstçe söylemesi' },
+  { id: 'pt90', category: 'communication', text: 'Kötü gününde çözüm üretmeden önce sadece sarılıp dinlemesi' },
+  { id: 'pt91', category: 'communication', text: 'Arkadaşlarının ve ailesinin yanında seni savunup değerini belli etmesi' },
+  { id: 'pt92', category: 'communication', text: 'İlişkiyi etkileyen kararları almadan önce fikrini sorması' },
+  { id: 'pt93', category: 'communication', text: 'Müsait olamadığında ortadan kaybolmak yerine "2 saat yoğunum" diye haber vermesi' },
+  { id: 'pt94', category: 'communication', text: 'Uzun süren bir kavgadan sonra asla küs uyumamak için adım atması' },
+  { id: 'pt95', category: 'communication', text: 'Senden gelen her mesajı ciddiye alıp geçiştirmeden yanıtlaması' },
+  { id: 'pt96', category: 'communication', text: 'Buluşmada göz teması kurup tüm dikkatiyle hikâyeni dinlemesi' },
+  { id: 'pt97', category: 'communication', text: 'Başarını kendi başarısı gibi görüp ilk tebrik eden olması' },
+  { id: 'pt98', category: 'communication', text: 'Bir konuyu unuttuysa bahane uydurmadan dürüstçe kabul etmesi' },
+  { id: 'pt99', category: 'communication', text: 'Seni üzen bir davranışını bir daha tekrarlamamaya gerçekten çaba göstermesi' },
+  { id: 'pt100', category: 'communication', text: 'Söz verdiği saate ve plana sadık kalması' },
+  { id: 'pt101', category: 'communication', text: 'İlişki içinde sana ve özel alanına saygı duyması' },
+  { id: 'pt102', category: 'communication', text: 'Aradığı/yazdığı zamanlarda en azından kısa bir sesli notla gönlünü alması' },
+  { id: 'pt103', category: 'communication', text: 'Seni küçük düşürecek şakalar yapmaması' },
+  { id: 'pt104', category: 'communication', text: 'Gerginken "seninle ilgili değil, sadece yorgunum" diyerek güven vermesi' },
+  { id: 'pt105', category: 'communication', text: 'Hayallerin ne kadar büyük olursa olsun dalga geçmeden desteklemesi' },
+  { id: 'pt106', category: 'communication', text: 'Günün sonunda "bugün seni en çok ne mutlu etti?" diye sorması' },
+  { id: 'pt107', category: 'communication', text: 'Özür dilerken sadece "pardon" demek yerine neyin üzdüğünü anlaması' },
+  { id: 'pt108', category: 'communication', text: 'İlişkinizin sorunlarını başkalarına anlatmak yerine önce seninle çözmesi' },
+
+  // Sosyal & Dijital (26)
+  { id: 'pt109', category: 'digital', text: 'Yeni saç/kombini fotoğrafını attığın an 1 dakika içinde övgü yazması' },
+  { id: 'pt110', category: 'digital', text: 'WhatsApp’ta sohbetinizi en üste sabitlemesi (pin)' },
+  { id: 'pt111', category: 'digital', text: 'Telefon kılıfının arkasına senin fotoğrafını koyması' },
+  { id: 'pt112', category: 'digital', text: 'Sosyal medyada hikâyelerine/gönderilerine düzenli kalp ve tatlı yorum atması' },
+  { id: 'pt113', category: 'digital', text: 'Sana ait rahatsız olacağın kişileri sosyal medyadan uzak tutması' },
+  { id: 'pt114', category: 'digital', text: 'Telefonunun duvar kâğıdında ikinizin fotoğrafı olması' },
+  { id: 'pt115', category: 'digital', text: 'Rehberde ismini normal ad yerine tatlı bir lakapla kaydetmesi' },
+  { id: 'pt116', category: 'digital', text: 'Gün içinde gördüğü komik videoları "tam senlik" diye sana yollaması' },
+  { id: 'pt117', category: 'digital', text: 'Instagram’da seni profiline/biyografisine eklemesi veya hikâyede paylaşması' },
+  { id: 'pt118', category: 'digital', text: 'Birlikte çekildiğiniz en güzel fotoğrafı "öne çıkanlar"da tutması' },
+  { id: 'pt119', category: 'digital', text: 'Günde 2-3 kez sadece sesini duymak için kısa da olsa araması' },
+  { id: 'pt120', category: 'digital', text: 'Çevrimdışı kalmadan önce kısaca "telefonum bitmek üzere" yazması' },
+  { id: 'pt121', category: 'digital', text: 'Eski sevgilisiyle tüm fotoğraf ve takipleri tamamen silmesi' },
+  { id: 'pt122', category: 'digital', text: 'Buluşmada telefonunu şarja takmak yerine sohbete odaklanması' },
+  { id: 'pt123', category: 'digital', text: 'Sen uyurken sabah okuyasın diye tatlı bir uzun mesaj bırakması' },
+  { id: 'pt124', category: 'digital', text: 'Bir yerde sen yokken güzel bir manzara görünce sana fotoğraf atması' },
+  { id: 'pt125', category: 'digital', text: 'Mesajda asla soğuk nokta veya tek kelimelik "ok" kullanmaması' },
+  { id: 'pt126', category: 'digital', text: 'Story’sine koymadan önce "bunu atayım mı, beğendin mi?" diye sorması' },
+  { id: 'pt127', category: 'digital', text: 'Ortak Spotify listesi veya konum paylaşımına sıcak bakması' },
+  { id: 'pt128', category: 'digital', text: 'Senin fotoğrafını paylaşırken en beğendiğin halini seçmesi' },
+  { id: 'pt129', category: 'digital', text: 'Senin mesajına özel farklı bildirim sesi ayarlaması' },
+  { id: 'pt130', category: 'digital', text: 'Telefondayken oyun veya video izlemek yerine seni dinlemesi' },
+  { id: 'pt131', category: 'digital', text: 'Her beğendiğin linki veya tarifi kaydedip sonra sürpriz yapması' },
+  { id: 'pt132', category: 'digital', text: 'Görüntülü konuşurken sadece yüzüne odaklanıp başka iş yapmaması' },
+  { id: 'pt133', category: 'digital', text: 'Kısa süre cevap veremediğinde dönünce ekran görüntüsü veya minik açıklama yapması' },
+  { id: 'pt134', category: 'digital', text: 'Özel günlerde sosyal medyada gururla "iyi ki" paylaşımı yapması' },
+
+  // Tartışmalı & Abartı (26)
+  { id: 'pt135', category: 'debated', text: 'Yemekte ayakkabı bağcığın çözülünce eğilip bağlaması' },
+  { id: 'pt136', category: 'debated', text: 'Kahvaltıda portakal suyunu elle taze sıkıp yatağa getirmesi' },
+  { id: 'pt137', category: 'debated', text: 'Alışverişte tüm kombinlerini tek tek oturup alkışlayarak yorumlaması' },
+  { id: 'pt138', category: 'debated', text: 'Senin yerine müşteri hizmetlerini arayıp kargo/randevu sorununu çözmesi' },
+  { id: 'pt139', category: 'debated', text: 'Kendi evi yerine her buluşmada senin mahallene kadar gelmesi' },
+  { id: 'pt140', category: 'debated', text: 'Her hafta mutlaka hiçbir bahane yokken çiçek yenilemesi' },
+  { id: 'pt141', category: 'debated', text: 'Senin yorgun olduğun gün tüm tırnak bakımını veya saçını kurutması' },
+  { id: 'pt142', category: 'debated', text: 'İnternette beğendiğin şeyi sen söylemeden sepete ekleyip alması' },
+  { id: 'pt143', category: 'debated', text: 'Haftada en az 1 kez lüks bir restoranda tüm hesabı ödemesi' },
+  { id: 'pt144', category: 'debated', text: 'Uyku öncesi 10 dakika ayaklarına sıcak havlu ve losyon sürmesi' },
+  { id: 'pt145', category: 'debated', text: 'Sırf sen merak ettin diye tüm arkadaş buluşmasını erkenden bitirip gelmesi' },
+  { id: 'pt146', category: 'debated', text: 'Yürürken yorulunca 100 metre sırtında taşıması' },
+  { id: 'pt147', category: 'debated', text: 'Tatildeki her bir aktiviteyi ve restoranı A’dan Z’ye tek başına planlaması' },
+  { id: 'pt148', category: 'debated', text: 'En sevdiği maç/oyun varken kumandayı sana verip senin dizini izlemesi' },
+  { id: 'pt149', category: 'debated', text: 'Her tartışmada haklı bile olsa önce senin gönlünü almaya çalışması' },
+  { id: 'pt150', category: 'debated', text: 'Kışın senin montun üşütüyor diye kendi kalın montuyla yer değiştirmesi' },
+  { id: 'pt151', category: 'debated', text: 'Tatil bavulunu tamamen kendi hazırlayıp senin eşyalarını da özenle katlaması' },
+  { id: 'pt152', category: 'debated', text: 'Arabanın içinde sadece senin sevdiğin playlistin çalmasına izin vermesi' },
+  { id: 'pt153', category: 'debated', text: 'Bir şeyi yanlış anladığında bile çiçek alıp özür dilemesi' },
+  { id: 'pt154', category: 'debated', text: 'Gözlerini açar açmaz ilk olarak elinde buzlu kahveyle uyanman' },
+  { id: 'pt155', category: 'debated', text: 'Aylık bakım/kuaför/kıyafet alışverişinde seni sürprizle şımartması' },
+  { id: 'pt156', category: 'debated', text: 'Dizi izlerken kucağında saçınla oynarken kolu uyuşsa bile kıpırdamaması' },
+  { id: 'pt157', category: 'debated', text: 'Hiç tanımadığı bir garsonun bile senin suyuna buz/limon eklemesini istemesi' },
+  { id: 'pt158', category: 'debated', text: 'Bütün eski arkadaş fotoğraflarını senin rahatsız olacağın diye arşivlemesi' },
+  { id: 'pt159', category: 'debated', text: 'Bir günlüğüne "bugün sadece senin istediğin her şey yapılacak" kuralı ilan etmesi' },
+  { id: 'pt160', category: 'debated', text: 'İlişkide tüm özel günlerde sürpriz üstüne sürpriz organizasyon yapması' },
+];
