@@ -156,7 +156,13 @@ export const TruthOrDareTab: React.FC = () => {
                 {card.type === 'truth' ? '💬 Doğruluk' : '🔥 Cesaret'}
               </span>
               <span className="pill-badge bg-stone-100 text-stone-600 dark:bg-white/10 dark:text-stone-300">
-                {card.tier === 'sweet' ? 'Tatlı 🌸' : card.tier === 'fun' ? 'Eğlenceli 😂' : 'Cesur 🔥'}
+                {card.tier === 'sweet'
+                  ? 'Tatlı 🌸'
+                  : card.tier === 'fun'
+                    ? 'Eğlenceli 😂'
+                    : card.tier === 'deep'
+                      ? 'Derin & Gece 🌙'
+                      : 'Cesur 🔥'}
               </span>
             </div>
 

@@ -1,7 +1,11 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Play, RefreshCw, Volume2, VolumeX, X } from 'lucide-react';
 import { useUniverse } from '../context/UniverseContext';
-import { FIVE_SECOND_PROMPTS } from '../lib/gameQuestions';
+import {
+  FIVE_SECOND_CATEGORIES,
+  FIVE_SECOND_PROMPTS,
+  type FiveSecondCategory,
+} from '../lib/gameQuestions';
 import { triggerConfetti, triggerSparkleBurst } from '../lib/confetti';
 
 const TOTAL_MS = 5000;
@@ -14,12 +18,31 @@ export const FiveSecondTab: React.FC = () => {
   const [turn, setTurn] = useState<'Taha' | 'Asude'>(() =>
     user?.display_name?.toLocaleLowerCase('tr-TR') === 'asude' ? 'Asude' : 'Taha',
   );
+  const [category, setCategory] = useState<FiveSecondCategory>('all');
   const [scores, setScores] = useState({ Taha: 0, Asude: 0 });
-  const [promptIdx, setPromptIdx] = useState(() => Math.floor(Math.random() * FIVE_SECOND_PROMPTS.length));
+  const seenRef = useRef<Set<string>>(new Set());
+  const [promptId, setPromptId] = useState<string>(() => {
+    const first = FIVE_SECOND_PROMPTS[Math.floor(Math.random() * FIVE_SECOND_PROMPTS.length)];
+    seenRef.current.add(first.id);
+    return first.id;
+  });
   const [remainingMs, setRemainingMs] = useState(TOTAL_MS);
   const [running, setRunning] = useState(false);
   const [finished, setFinished] = useState(false);
   const [soundOn, setSoundOn] = useState(true);
+
+  const filteredPool = useMemo(
+    () =>
+      category === 'all'
+        ? FIVE_SECOND_PROMPTS
+        : FIVE_SECOND_PROMPTS.filter((p) => p.category === category),
+    [category],
+  );
+
+  const currentPrompt = useMemo(
+    () => filteredPool.find((p) => p.id === promptId) || filteredPool[0],
+    [filteredPool, promptId],
+  );
 
   const endTimeRef = useRef<number>(0);
   const lastSecRef = useRef<number>(5);
@@ -83,10 +106,31 @@ export const FiveSecondTab: React.FC = () => {
     }, 80);
   };
 
+  const pickNextFromPool = (pool: typeof FIVE_SECOND_PROMPTS, excludeId?: string) => {
+    let unseen = pool.filter((p) => !seenRef.current.has(p.id));
+    if (unseen.length === 0) {
+      pool.forEach((p) => seenRef.current.delete(p.id));
+      unseen = pool.length > 1 && excludeId ? pool.filter((p) => p.id !== excludeId) : pool;
+    }
+    const chosen = unseen[Math.floor(Math.random() * unseen.length)];
+    seenRef.current.add(chosen.id);
+    return chosen.id;
+  };
+
   const nextPrompt = () => {
-    let next = Math.floor(Math.random() * FIVE_SECOND_PROMPTS.length);
-    if (next === promptIdx) next = (next + 1) % FIVE_SECOND_PROMPTS.length;
-    setPromptIdx(next);
+    setPromptId(pickNextFromPool(filteredPool, currentPrompt.id));
+    setRemainingMs(TOTAL_MS);
+    setFinished(false);
+    stopTimer();
+  };
+
+  const handleCategoryChange = (nextCat: FiveSecondCategory) => {
+    setCategory(nextCat);
+    const nextPool =
+      nextCat === 'all'
+        ? FIVE_SECOND_PROMPTS
+        : FIVE_SECOND_PROMPTS.filter((p) => p.category === nextCat);
+    setPromptId(pickNextFromPool(nextPool));
     setRemainingMs(TOTAL_MS);
     setFinished(false);
     stopTimer();
@@ -121,7 +165,7 @@ export const FiveSecondTab: React.FC = () => {
               5 Saniye Yarışması ⏱️
             </h2>
             <p className="text-xs text-stone-500 dark:text-stone-400">
-              Süre dolmadan 3 şey sayabilirsen puanı kap!
+              {FIVE_SECOND_PROMPTS.length} hızlı soru — süre dolmadan 3 şey say!
             </p>
           </div>
           <button
@@ -133,6 +177,23 @@ export const FiveSecondTab: React.FC = () => {
           >
             {soundOn ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
           </button>
+        </div>
+
+        <div className="no-scrollbar flex flex-nowrap gap-1.5 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible">
+          {FIVE_SECOND_CATEGORIES.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              onClick={() => handleCategoryChange(c.id)}
+              className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+                category === c.id
+                  ? 'bg-gradient-to-r from-blush-400 to-lavender-400 text-white shadow-sm'
+                  : 'bg-white/80 text-stone-600 hover:bg-white dark:bg-white/5 dark:text-stone-300'
+              }`}
+            >
+              {c.label}
+            </button>
+          ))}
         </div>
 
         <div className="grid grid-cols-2 gap-2">
@@ -169,10 +230,10 @@ export const FiveSecondTab: React.FC = () => {
         </span>
 
         <h3
-          key={promptIdx}
+          key={currentPrompt.id}
           className="animate-tab-enter font-display text-3xl font-semibold leading-snug text-stone-900 dark:text-white sm:text-4xl"
         >
-          {FIVE_SECOND_PROMPTS[promptIdx]}
+          {currentPrompt.text}
         </h3>
 
         {/* Circular SVG Timer */}

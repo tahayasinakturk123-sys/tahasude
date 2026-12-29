@@ -31,7 +31,7 @@ interface RateCard {
   questionId: string;
   topic: string;
   emoji: string;
-  category: 'food' | 'love' | 'daily' | 'hottakes' | 'travel' | 'custom';
+  category: 'food' | 'love' | 'daily' | 'hottakes' | 'social' | 'travel' | 'custom';
   isCustom: boolean;
 }
 

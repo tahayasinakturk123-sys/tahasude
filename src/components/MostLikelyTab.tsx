@@ -2,7 +2,11 @@ import React, { useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, Dices, EyeOff } from 'lucide-react';
 import { useUniverse } from '../context/UniverseContext';
 import { dataService } from '../lib/storage';
-import { MOST_LIKELY_QUESTIONS } from '../lib/gameQuestions';
+import {
+  MOST_LIKELY_CATEGORIES,
+  MOST_LIKELY_QUESTIONS,
+  type MostLikelyCategory,
+} from '../lib/gameQuestions';
 import { triggerConfetti, triggerSparkleBurst } from '../lib/confetti';
 import { sendPartnerPush } from '../lib/pushNotifications';
 import type { QuestionAnswer } from '../types';
@@ -25,12 +29,21 @@ function labelForPick(pick: 'taha' | 'asude'): string {
 export const MostLikelyTab: React.FC<MostLikelyTabProps> = ({ answers, onAnswerSaved }) => {
   const { couple, user, members, mode, showToast } = useUniverse();
 
+  const [category, setCategory] = useState<MostLikelyCategory>('all');
   const [cursor, setCursor] = useState(0);
   const [saving, setSaving] = useState(false);
 
-  const count = MOST_LIKELY_QUESTIONS.length;
-  const safeIdx = ((cursor % count) + count) % count;
-  const currentQ = MOST_LIKELY_QUESTIONS[safeIdx];
+  const filteredPool = useMemo(
+    () =>
+      category === 'all'
+        ? MOST_LIKELY_QUESTIONS
+        : MOST_LIKELY_QUESTIONS.filter((q) => q.category === category),
+    [category],
+  );
+
+  const count = filteredPool.length;
+  const safeIdx = count ? ((cursor % count) + count) % count : 0;
+  const currentQ = filteredPool[safeIdx];
   const currentQId = `mostlikely-${currentQ.id}`;
 
   const partnerName = useMemo(() => {
@@ -158,6 +171,26 @@ export const MostLikelyTab: React.FC<MostLikelyTabProps> = ({ answers, onAnswerS
             <div className="text-[11px] font-semibold text-blush-500 dark:text-blush-200">Asude</div>
             <div className="font-display text-xl font-bold text-stone-900 dark:text-white">{stats.asudeVotes} oy</div>
           </div>
+        </div>
+
+        <div className="no-scrollbar mt-3 flex flex-nowrap gap-1.5 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible">
+          {MOST_LIKELY_CATEGORIES.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              onClick={() => {
+                setCategory(c.id);
+                setCursor(0);
+              }}
+              className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+                category === c.id
+                  ? 'bg-gradient-to-r from-blush-400 to-lavender-400 text-white shadow-sm'
+                  : 'bg-white/80 text-stone-600 hover:bg-white dark:bg-white/5 dark:text-stone-300'
+              }`}
+            >
+              {c.label}
+            </button>
+          ))}
         </div>
       </div>
 

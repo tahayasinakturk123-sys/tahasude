@@ -35,7 +35,7 @@ interface ParsedSentenceAnswer {
 interface DeckCard {
   questionId: string;
   prompt: string;
-  category: 'taha' | 'asude' | 'funny' | 'romantic' | 'wild' | 'custom';
+  category: 'taha' | 'asude' | 'funny' | 'romantic' | 'secret' | 'wild' | 'custom';
   isCustom: boolean;
 }
 
