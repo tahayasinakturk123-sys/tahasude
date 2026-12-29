@@ -14,9 +14,23 @@ import {
   type PuppyMood,
 } from '../lib/couplePet';
 import { AmbientBackdrop } from './AmbientBackdrop';
+import { LockScreenPhotos } from './LockScreenPhotos';
 import { PuppyAvatar } from './PuppyAvatar';
 
 type ProfileName = 'Taha' | 'Asude';
+
+const LOCK_WHISPERS = [
+  'Bazı hikâyeler sadece iki kişilik yazılır… 💕',
+  'En güzel yer: senin olduğun yer ✨',
+  'Her anımız bu küçük evrende saklı 🐾',
+  'İyi ki yollarımız 20 Ocak’ta kesişti 💫',
+  'Birlikte biriktirdiğimiz her gülüş sonsuza dek bizim 🌸',
+  'Seninle sıradan günler bile masal gibi 🤍',
+  'Kalbim hep senin adınla çarpıyor ♥',
+  'Yıllar sonra bu fotoğraflara bakıp yine gülümseyeceğiz 🎞️',
+  'Günün en tatlı anı: sana kavuştuğum an 🥹',
+  'Küçük evrenimiz, kocaman aşkımız 💖',
+];
 
 const LAST_PROFILE_KEY = 'olu_last_profile_v1';
 const RELATIONSHIP_START_MS = new Date('2026-01-20T23:22:00').getTime();
@@ -97,6 +111,11 @@ export const AuthOnboarding: React.FC = () => {
   const [bouncing, setBouncing] = useState(false);
   const [customBubble, setCustomBubble] = useState<string | null>(null);
   const [clock, setClock] = useState(() => formatClock(new Date()));
+  const [peekPhotos, setPeekPhotos] = useState(false);
+  const whisper = useMemo(
+    () => LOCK_WHISPERS[Math.floor(Math.random() * LOCK_WHISPERS.length)],
+    [],
+  );
 
   const moodTimerRef = useRef<number | null>(null);
   const bounceTimerRef = useRef<number | null>(null);
@@ -267,11 +286,34 @@ export const AuthOnboarding: React.FC = () => {
   const displayMood: PuppyMood = busy && mood !== 'love' ? 'love' : mood;
 
   return (
-    <div className="relative flex min-h-[100dvh] flex-col items-center justify-between overflow-hidden px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.75rem,env(safe-area-inset-top))]">
+    <div
+      className="relative flex min-h-[100dvh] flex-col items-center justify-between overflow-hidden px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.75rem,env(safe-area-inset-top))]"
+      onClick={() => {
+        if (peekPhotos) setPeekPhotos(false);
+      }}
+    >
       <AmbientBackdrop />
+      <LockScreenPhotos vivid={peekPhotos} />
+
+      {/* Top-right cinema peek toggle */}
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          setPeekPhotos((v) => !v);
+        }}
+        className="fixed right-3.5 top-[max(0.85rem,env(safe-area-inset-top))] z-30 inline-flex items-center gap-1 rounded-full border border-white/85 bg-white/80 px-3 py-1.5 text-[11px] font-semibold text-stone-700 shadow-sm transition hover:bg-white active:scale-95 dark:border-white/15 dark:bg-night-800/80 dark:text-stone-100"
+        title="Fotoğrafları tam ekran izle"
+      >
+        <span>{peekPhotos ? '✕ Şifreye Dön' : '📸 İzle'}</span>
+      </button>
 
       {/* Top iOS Lock Screen Clock & Date */}
-      <header className="relative z-10 flex w-full max-w-sm flex-col items-center text-center animate-fade-up">
+      <header
+        className={`relative z-10 flex w-full max-w-sm flex-col items-center text-center transition-opacity duration-500 animate-fade-up ${
+          peekPhotos ? 'pointer-events-none opacity-0' : 'opacity-100'
+        }`}
+      >
         <p className="text-xs font-semibold tracking-wide text-stone-500 dark:text-stone-300">
           {formatTurkishDate(todayIso, false)}
         </p>
@@ -286,7 +328,11 @@ export const AuthOnboarding: React.FC = () => {
       </header>
 
       {/* Center: Doorstep Tiramisu + Profile Switcher + 6-Dot Passcode */}
-      <div className="relative z-10 my-auto flex w-full max-w-[320px] flex-col items-center py-3 animate-card-enter">
+      <div
+        className={`relative z-10 my-auto flex w-full max-w-[320px] flex-col items-center py-3 transition-opacity duration-500 animate-card-enter ${
+          peekPhotos ? 'pointer-events-none opacity-0' : 'opacity-100'
+        }`}
+      >
         {/* Doorstep Tiramisu & Speech Bubble */}
         <div className="flex flex-col items-center">
           <div
@@ -430,8 +476,17 @@ export const AuthOnboarding: React.FC = () => {
       </div>
 
       {/* Bottom Whisper Signature */}
-      <footer className="relative z-10 text-center text-[11px] font-medium tracking-wide text-stone-400 dark:text-stone-500">
-        Bizim Küçük Evrenimiz · Taha ♥ Asude
+      <footer
+        className={`relative z-10 space-y-0.5 text-center transition-opacity duration-500 ${
+          peekPhotos ? 'pointer-events-none opacity-0' : 'opacity-100'
+        }`}
+      >
+        <p className="font-display text-sm italic text-stone-600/90 dark:text-stone-300/90">
+          {whisper}
+        </p>
+        <p className="text-[11px] font-medium tracking-wide text-stone-400 dark:text-stone-500">
+          Bizim Küçük Evrenimiz · Taha ♥ Asude
+        </p>
       </footer>
     </div>
   );

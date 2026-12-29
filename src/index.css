@@ -754,6 +754,33 @@
   animation: weatherSunPulse 9s ease-in-out infinite;
 }
 
+/* Cinematic downward-drifting Polaroid lock screen memories (GPU-only) */
+@keyframes polaroidFall {
+  0% {
+    transform: translate3d(0, -30vh, 0) rotate(var(--tilt, -4deg));
+    opacity: 0;
+  }
+  9% {
+    opacity: var(--card-opacity, 0.72);
+  }
+  50% {
+    transform: translate3d(var(--sway, 12px), 42vh, 0) rotate(calc(var(--tilt, -4deg) + 3deg));
+    opacity: var(--card-opacity, 0.72);
+  }
+  90% {
+    opacity: var(--card-opacity, 0.72);
+  }
+  100% {
+    transform: translate3d(calc(var(--sway, 12px) * -0.5), 114vh, 0) rotate(calc(var(--tilt, -4deg) - 2deg));
+    opacity: 0;
+  }
+}
+
+.animate-polaroid-fall {
+  animation: polaroidFall linear infinite;
+  will-change: transform, opacity;
+}
+
 /* Subtle starry night dots in dark mode */
 .dark body::after {
   content: '';
