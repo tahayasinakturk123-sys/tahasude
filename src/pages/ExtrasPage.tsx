@@ -5,8 +5,13 @@ import {
   Dices,
   Edit3,
   ExternalLink,
+  Flag,
   Flame,
   Gamepad2,
+  Globe,
+  Grid3X3,
+  Headphones,
+  ListOrdered,
   Lock,
   MailOpen,
   MessageCircleHeart,
@@ -35,12 +40,34 @@ import { TruthOrDareTab } from '../components/TruthOrDareTab';
 import { FiveSecondTab } from '../components/FiveSecondTab';
 import { FinishSentenceTab } from '../components/FinishSentenceTab';
 import { RateScaleTab } from '../components/RateScaleTab';
+import { SongGuessTab } from '../components/SongGuessTab';
+import { WorldQuizTab } from '../components/WorldQuizTab';
+import { BlindRankTab } from '../components/BlindRankTab';
+import { FlagsGameTab } from '../components/FlagsGameTab';
+import { LoveWordleTab } from '../components/LoveWordleTab';
 import type { FutureLetter, QuestionAnswer, SongItem } from '../types';
 
 type ExtraTab = 'questions' | 'games' | 'songs' | 'letters';
-type GameKey = 'mostlikely' | 'dilemmas' | 'sentence' | 'ratescale' | 'truthdare' | 'fivesec' | 'quiz';
+type GameKey =
+  | 'songguess'
+  | 'worldquiz'
+  | 'blindrank'
+  | 'flags'
+  | 'wordle'
+  | 'mostlikely'
+  | 'dilemmas'
+  | 'sentence'
+  | 'ratescale'
+  | 'truthdare'
+  | 'fivesec'
+  | 'quiz';
 
 const GAME_KEYS: GameKey[] = [
+  'songguess',
+  'worldquiz',
+  'blindrank',
+  'flags',
+  'wordle',
   'mostlikely',
   'dilemmas',
   'sentence',
@@ -161,7 +188,10 @@ export const ExtrasPage: React.FC = () => {
           !a.question_id.startsWith('dilemma-') &&
           !a.question_id.startsWith('mostlikely-') &&
           !a.question_id.startsWith('sentence-') &&
-          !a.question_id.startsWith('rate-'),
+          !a.question_id.startsWith('rate-') &&
+          !a.question_id.startsWith('flag-') &&
+          !a.question_id.startsWith('tierlist-') &&
+          !a.question_id.startsWith('wordle-'),
       ),
     [answers],
   );
@@ -285,6 +315,11 @@ export const ExtrasPage: React.FC = () => {
   ];
 
   const games: Array<{ id: GameKey; label: string; icon: React.FC<{ className?: string }> }> = [
+    { id: 'songguess', label: 'Şarkıyı Bil', icon: Headphones },
+    { id: 'worldquiz', label: 'Dünya Gezgini', icon: Globe },
+    { id: 'blindrank', label: 'Kör Sıralama', icon: ListOrdered },
+    { id: 'flags', label: 'Bayrak Mahkemesi', icon: Flag },
+    { id: 'wordle', label: 'Aşk Wordle', icon: Grid3X3 },
     { id: 'mostlikely', label: 'Hangimiz Daha Çok?', icon: Trophy },
     { id: 'dilemmas', label: 'Çelişkili Sorular', icon: Scale },
     { id: 'sentence', label: 'Cümlemi Tamamla', icon: PenLine },
@@ -582,6 +617,17 @@ export const ExtrasPage: React.FC = () => {
           </div>
 
           <div key={activeGame} className="animate-tab-enter">
+            {activeGame === 'songguess' && <SongGuessTab />}
+            {activeGame === 'worldquiz' && <WorldQuizTab />}
+            {activeGame === 'blindrank' && (
+              <BlindRankTab answers={answers} onAnswerSaved={handleDilemmaSaved} />
+            )}
+            {activeGame === 'flags' && (
+              <FlagsGameTab answers={answers} onAnswerSaved={handleDilemmaSaved} />
+            )}
+            {activeGame === 'wordle' && (
+              <LoveWordleTab answers={answers} onAnswerSaved={handleDilemmaSaved} />
+            )}
             {activeGame === 'mostlikely' && (
               <MostLikelyTab answers={answers} onAnswerSaved={handleDilemmaSaved} />
             )}
