@@ -367,13 +367,17 @@ export const CouplePetCard: React.FC = () => {
     }
   };
 
+  const toDear = parentRoles.self === 'Baba' ? 'Annecim' : 'Babacım';
+  const fromMy = parentRoles.self === 'Baba' ? 'babam' : 'annem';
+  const fromWith = parentRoles.self === 'Baba' ? 'babamla' : 'annemle';
+
   const maybeSendPush = (petName: string, actionText: string) => {
     const now = Date.now();
     if (mode === 'supabase' && now - lastPushAtRef.current > 600_000) {
       lastPushAtRef.current = now;
       void sendPartnerPush(couple.id, {
         title: `${petName} çok mutlu! 🐾`,
-        body: `${user?.display_name || parentRoles.selfName}, ${petName} için: ${actionText}`,
+        body: `${toDear}, ${fromMy} az önce benimle ilgilendi (${actionText})`,
         tag: 'tahasude-pet',
       });
     }
@@ -542,12 +546,12 @@ export const CouplePetCard: React.FC = () => {
   };
 
   const petPushPresets = [
-    `${parentRoles.other}, ${parentRoles.self} seni çok özlemiş hemen gel! 🥹`,
-    `Muah! ${currentPet.name}’dan acil öpücük teslimatı 💋`,
-    `Bugün kahve/tatlı randevusu var mı? ☕🍰`,
-    `${parentRoles.self} bana bakıp seni sayıklıyor, kurtar beni 😂`,
-    `Hemen gel 1 el oyun oynayalım! 🎾`,
-    `İyi ki varsın, ikinizi de çok seviyorum 💕`,
+    `${toDear}, ${fromMy} bana bakıp seni sayıklıyor, gel kurtar beni 😂🐾`,
+    `${toDear}, ${fromMy} seni çok özlemiş hemen yaz diyor! 🥹💕`,
+    `${toDear}, ${fromMy} benden sana kocaman sulu öpücük yolladı! Muah 💋`,
+    `${toDear}, ${fromMy} diyor ki bugün kahve/tatlı randevusu var mı? ☕🍰`,
+    `${toDear}, ${fromWith} 1 el oyun oynayalım mı? Kuyruğum hazır! 🎾`,
+    `${toDear}, ${fromMy} seni çok seviyor ben de ikinizi çok seviyorum 💕`,
   ];
 
   const handleCustomize = async (
@@ -889,7 +893,7 @@ export const CouplePetCard: React.FC = () => {
             <span>
               {pushDrawerOpen
                 ? `${currentPet.name} bildirim panelini kapat`
-                : `${parentRoles.other}’ye ${currentPet.name}’dan Bildirim Yolla`}
+                : `${parentRoles.other === 'Anne' ? 'Annecim’e' : 'Babacım’a'} ${currentPet.name}’dan Bildirim Yolla`}
             </span>
           </button>
 
