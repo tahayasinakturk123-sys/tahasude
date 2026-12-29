@@ -239,7 +239,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       {/* Main Content Area */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Mobile Top Bar (iOS native-feel frosted header with safe-area notch support) */}
-        <header className="sticky top-0 z-30 flex select-none items-center justify-between border-b border-stone-200/50 bg-cream-50/95 px-4 pb-2.5 pt-[max(0.65rem,env(safe-area-inset-top))] backdrop-blur-sm dark:border-white/10 dark:bg-night-950/95 lg:hidden">
+        <header className="sticky top-0 z-30 flex select-none items-center justify-between border-b border-stone-200/40 bg-cream-50/90 px-4 pb-2.5 pt-[max(0.65rem,env(safe-area-inset-top))] backdrop-blur-md dark:border-white/10 dark:bg-night-950/90 lg:hidden">
           <button
             type="button"
             onClick={() => navigate('home')}
@@ -296,56 +296,74 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-6xl flex-1 px-3.5 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-3.5 sm:px-6 lg:px-8 lg:pb-12 lg:pt-8">
+        <main className="mx-auto w-full max-w-6xl flex-1 px-3.5 pb-[calc(6.25rem+env(safe-area-inset-bottom))] pt-3.5 sm:px-6 lg:px-8 lg:pb-12 lg:pt-8">
           <div key={route} className="animate-route-enter">
             {children}
           </div>
         </main>
       </div>
 
-      {/* Mobile Bottom Navigation (iOS frosted tab bar) */}
-      <nav className="fixed bottom-0 left-0 right-0 z-30 flex select-none items-center justify-around border-t border-stone-200/55 bg-cream-50/95 px-2 pb-[max(0.55rem,env(safe-area-inset-bottom))] pt-1.5 backdrop-blur-sm dark:border-white/10 dark:bg-night-950/95 lg:hidden">
-        {MOBILE_PRIMARY.map((key) => {
-          const item = NAV_ITEMS.find((n) => n.key === key)!;
-          const Icon = item.icon;
-          const active = route === key;
-          return (
-            <button
-              key={key}
-              type="button"
-              onClick={() => navigate(key)}
-              className={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-2xl px-3.5 py-1 text-[11px] font-medium transition active:scale-90 ${
-                active ? 'text-blush-500 dark:text-blush-300' : 'text-stone-500 dark:text-stone-400'
-              }`}
+      {/* Mobile Bottom Navigation (iOS Liquid Glass floating dock with sliding GPU pill) */}
+      {(() => {
+        const activeTabIndex = MOBILE_PRIMARY.includes(route) ? MOBILE_PRIMARY.indexOf(route) : 4;
+        return (
+          <div className="pointer-events-none fixed bottom-[max(0.55rem,env(safe-area-inset-bottom))] left-3 right-3 z-30 mx-auto max-w-md lg:hidden">
+            <nav
+              aria-label="Ana navigasyon"
+              className="liquid-dock pointer-events-auto relative grid select-none grid-cols-5 items-center rounded-[28px] p-1.5"
             >
+              {/* Smoothly gliding GPU active indicator pill */}
               <span
-                className={`flex h-7 w-11 items-center justify-center rounded-full transition ${
-                  active ? 'bg-blush-100/90 animate-nav-pop shadow-sm dark:bg-blush-500/20' : ''
+                aria-hidden="true"
+                className="pointer-events-none absolute bottom-1.5 left-1.5 top-1.5 w-[calc((100%-0.75rem)/5)] rounded-[22px] bg-gradient-to-br from-blush-200/85 via-white/90 to-lavender-200/85 shadow-sm ring-1 ring-white/90 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] dark:from-blush-500/30 dark:via-white/10 dark:to-lavender-500/30 dark:ring-white/15"
+                style={{ transform: `translate3d(${activeTabIndex * 100}%, 0, 0)` }}
+              />
+
+              {MOBILE_PRIMARY.map((key) => {
+                const item = NAV_ITEMS.find((n) => n.key === key)!;
+                const Icon = item.icon;
+                const active = route === key;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => navigate(key)}
+                    className={`relative z-10 flex min-h-[46px] flex-col items-center justify-center gap-0.5 rounded-[22px] text-[10.5px] font-semibold transition-transform duration-150 active:scale-90 ${
+                      active
+                        ? 'text-blush-600 dark:text-blush-200'
+                        : 'text-stone-500 dark:text-stone-400'
+                    }`}
+                  >
+                    <Icon
+                      className={`h-[19px] w-[19px] transition-transform duration-200 ${
+                        active ? 'scale-105' : ''
+                      }`}
+                    />
+                    <span>{item.shortLabel}</span>
+                  </button>
+                );
+              })}
+
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(true)}
+                className={`relative z-10 flex min-h-[46px] flex-col items-center justify-center gap-0.5 rounded-[22px] text-[10.5px] font-semibold transition-transform duration-150 active:scale-90 ${
+                  !MOBILE_PRIMARY.includes(route)
+                    ? 'text-blush-600 dark:text-blush-200'
+                    : 'text-stone-500 dark:text-stone-400'
                 }`}
               >
-                <Icon className="h-[19px] w-[19px]" />
-              </span>
-              <span>{item.shortLabel}</span>
-            </button>
-          );
-        })}
-        <button
-          type="button"
-          onClick={() => setMobileMenuOpen(true)}
-          className={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-2xl px-3.5 py-1 text-[11px] font-medium transition active:scale-90 ${
-            !MOBILE_PRIMARY.includes(route) ? 'text-blush-500 dark:text-blush-300' : 'text-stone-500 dark:text-stone-400'
-          }`}
-        >
-          <span
-            className={`flex h-7 w-11 items-center justify-center rounded-full transition ${
-              !MOBILE_PRIMARY.includes(route) ? 'bg-blush-100/90 shadow-sm dark:bg-blush-500/20' : ''
-            }`}
-          >
-            <Menu className="h-[19px] w-[19px]" />
-          </span>
-          <span>Diğer</span>
-        </button>
-      </nav>
+                <Menu
+                  className={`h-[19px] w-[19px] transition-transform duration-200 ${
+                    !MOBILE_PRIMARY.includes(route) ? 'scale-105' : ''
+                  }`}
+                />
+                <span>Diğer</span>
+              </button>
+            </nav>
+          </div>
+        );
+      })()}
 
       {/* Mobile Drawer Sheet (iOS sheet with drag handle pill) */}
       {mobileMenuOpen && (

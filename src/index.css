@@ -60,6 +60,37 @@
     @apply glass-card hover:-translate-y-1 hover:border-blush-200/90 hover:shadow-soft active:scale-[0.985] dark:hover:border-blush-400/25 sm:hover:bg-white/90 sm:dark:hover:bg-night-800/90;
   }
 
+  .apple-widget {
+    @apply relative overflow-hidden rounded-[26px] border border-white/75 bg-white/85 transition-transform duration-150 active:scale-[0.97] dark:border-white/10 dark:bg-night-800/80;
+    box-shadow:
+      0 10px 26px -14px rgba(130, 86, 128, 0.22),
+      inset 0 1px 0 rgba(255, 255, 255, 0.88);
+  }
+
+  .dark .apple-widget {
+    box-shadow:
+      0 12px 28px -14px rgba(0, 0, 0, 0.55),
+      inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+
+  .liquid-dock {
+    background: rgba(255, 252, 248, 0.78);
+    backdrop-filter: blur(20px) saturate(165%);
+    -webkit-backdrop-filter: blur(20px) saturate(165%);
+    border: 1px solid rgba(255, 255, 255, 0.86);
+    box-shadow:
+      0 16px 38px -12px rgba(110, 74, 118, 0.26),
+      inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  }
+
+  .dark .liquid-dock {
+    background: rgba(20, 15, 32, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow:
+      0 18px 40px -12px rgba(0, 0, 0, 0.65),
+      inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  }
+
   .card-spotlight {
     position: relative;
     overflow: hidden;
@@ -647,6 +678,80 @@
 .animate-puppy-aura {
   animation: puppyAuraPulse 1.8s ease-in-out infinite;
   transform-origin: 110px 108px;
+}
+
+/* Whisper-soft GPU-only live weather & time-of-day animations */
+@keyframes weatherRain {
+  0% {
+    transform: translate3d(0, -14vh, 0) rotate(12deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.7;
+  }
+  88% {
+    opacity: 0.55;
+  }
+  100% {
+    transform: translate3d(-34px, 112vh, 0) rotate(12deg);
+    opacity: 0;
+  }
+}
+
+@keyframes weatherSnow {
+  0% {
+    transform: translate3d(0, -10vh, 0) scale(0.85);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.85;
+  }
+  50% {
+    transform: translate3d(18px, 50vh, 0) scale(1);
+  }
+  85% {
+    opacity: 0.75;
+  }
+  100% {
+    transform: translate3d(-14px, 110vh, 0) scale(0.9);
+    opacity: 0;
+  }
+}
+
+@keyframes weatherCloud {
+  0%, 100% {
+    transform: translate3d(-4%, 0, 0);
+  }
+  50% {
+    transform: translate3d(5%, 6px, 0);
+  }
+}
+
+@keyframes weatherSunPulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.72;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 0.96;
+  }
+}
+
+.animate-weather-rain {
+  animation: weatherRain linear infinite;
+}
+
+.animate-weather-snow {
+  animation: weatherSnow ease-in-out infinite;
+}
+
+.animate-weather-cloud {
+  animation: weatherCloud 22s ease-in-out infinite;
+}
+
+.animate-weather-sun {
+  animation: weatherSunPulse 9s ease-in-out infinite;
 }
 
 /* Subtle starry night dots in dark mode */

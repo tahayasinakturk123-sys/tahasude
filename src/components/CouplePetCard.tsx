@@ -29,6 +29,7 @@ import {
 import { formatRelativeTurkish } from '../lib/dateUtils';
 import { triggerConfetti, triggerFloatingHearts, triggerSparkleBurst } from '../lib/confetti';
 import { sendPartnerPush } from '../lib/pushNotifications';
+import { useAtmosphere } from '../lib/atmosphere';
 import { PuppyAvatar } from './PuppyAvatar';
 
 type CareAction = 'pet' | 'feed' | 'play' | 'bath' | 'sleep';
@@ -156,6 +157,7 @@ function pickRandomAdvice(excludeId?: string): PuppyAdvice {
 
 export const CouplePetCard: React.FC = () => {
   const { couple, user, mode, showToast } = useUniverse();
+  const { effectiveWeather, effectivePhase } = useAtmosphere();
 
   const parentRoles = useMemo(
     () => resolveParentRoles(user?.display_name),
@@ -656,14 +658,40 @@ export const CouplePetCard: React.FC = () => {
         </button>
       </div>
 
-      {/* Cozy Pastel Stage */}
-      <div className="relative mt-3 flex min-h-[212px] flex-col items-center justify-between overflow-hidden rounded-3xl bg-gradient-to-b from-sky-50/90 via-cream-50/90 to-emerald-50/75 px-3 pb-3 pt-3.5 ring-1 ring-white/80 dark:from-indigo-950/60 dark:via-night-900/70 dark:to-purple-950/45 dark:ring-white/10">
-        {/* Cute floating clouds / stars */}
-        <span className="pointer-events-none absolute left-4 top-3 text-base opacity-60" aria-hidden="true">
-          ☁️
+      {/* Cozy Weather-Reactive Pastel Stage */}
+      <div
+        className={`relative mt-3 flex min-h-[212px] flex-col items-center justify-between overflow-hidden rounded-3xl bg-gradient-to-b px-3 pb-3 pt-3.5 ring-1 ring-white/80 dark:ring-white/10 ${
+          effectiveWeather === 'rain' || effectiveWeather === 'storm'
+            ? 'from-sky-100/90 via-cream-50/90 to-emerald-50/75 dark:from-slate-900/80 dark:via-night-900/75 dark:to-indigo-950/50'
+            : effectiveWeather === 'snow'
+              ? 'from-indigo-50/90 via-white/95 to-emerald-50/70 dark:from-slate-800/75 dark:via-night-900/75 dark:to-purple-950/45'
+              : effectivePhase === 'sunset'
+                ? 'from-rose-100/85 via-amber-50/85 to-emerald-50/70 dark:from-rose-950/55 dark:via-night-900/75 dark:to-purple-950/45'
+                : effectivePhase === 'night'
+                  ? 'from-indigo-100/85 via-lavender-50/85 to-emerald-50/65 dark:from-indigo-950/75 dark:via-night-900/75 dark:to-purple-950/55'
+                  : 'from-sky-50/90 via-cream-50/90 to-emerald-50/75 dark:from-indigo-950/60 dark:via-night-900/70 dark:to-purple-950/45'
+        }`}
+      >
+        {/* Weather-reactive corner sky icons (zero extra DOM nodes) */}
+        <span className="pointer-events-none absolute left-4 top-3 text-base opacity-70" aria-hidden="true">
+          {effectiveWeather === 'rain' || effectiveWeather === 'storm'
+            ? '🌧️'
+            : effectiveWeather === 'snow'
+              ? '❄️'
+              : effectivePhase === 'night'
+                ? '🌙'
+                : effectivePhase === 'sunset'
+                  ? '🌇'
+                  : effectiveWeather === 'clear'
+                    ? '☀️'
+                    : '☁️'}
         </span>
-        <span className="pointer-events-none absolute right-5 top-4 text-xs opacity-60" aria-hidden="true">
-          ✨
+        <span className="pointer-events-none absolute right-5 top-4 text-xs opacity-70" aria-hidden="true">
+          {effectiveWeather === 'rain' || effectiveWeather === 'storm'
+            ? '💧'
+            : effectiveWeather === 'snow'
+              ? '☃️'
+              : '✨'}
         </span>
 
         {/* Floating GPU Stage Sticker / Phrase Bursts */}
