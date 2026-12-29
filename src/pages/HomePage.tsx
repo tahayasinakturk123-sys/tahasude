@@ -34,6 +34,7 @@ import { MOODS, ROMANTIC_SAVE_MESSAGES } from '../lib/constants';
 import { AnniversaryBanner } from '../components/AnniversaryBanner';
 import { CouplePetCard } from '../components/CouplePetCard';
 import { LoveNudgeCard } from '../components/LoveNudgeCard';
+import { PushPromptBanner } from '../components/PushPromptBanner';
 import { TimeTogetherCounter } from '../components/TimeTogetherCounter';
 import type { DailyMemory, MemoryPhoto } from '../types';
 
@@ -262,6 +263,9 @@ export const HomePage: React.FC = () => {
 
       {/* Automatic 20th Monthly / Yearly Anniversary Celebration */}
       <AnniversaryBanner />
+
+      {/* 1-tap iPhone Push Onboarding Banner (hidden once enabled) */}
+      <PushPromptBanner />
 
       {/* Two-Phone Live Touch Card */}
       <LoveNudgeCard />

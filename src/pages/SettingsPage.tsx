@@ -9,10 +9,12 @@ import {
   HardDrive,
   Lock,
   LogOut,
+  Plus,
   RotateCcw,
   Send,
   ShieldCheck,
   Smartphone,
+  Trash2,
   Unlock,
   Upload,
 } from 'lucide-react';
@@ -20,20 +22,29 @@ import { useUniverse } from '../context/UniverseContext';
 import { dataService } from '../lib/storage';
 import { disablePinCode, setPinCode } from '../lib/pinLock';
 import {
+  addSpecialDay,
+  deleteSpecialDay,
   disablePushNotifications,
   enablePushNotifications,
   getCurrentPushSubscription,
   getNotificationPermission,
+  getPushDeviceStatus,
   isIosDevice,
   isPushSupported,
   isStandaloneMode,
+  listSpecialDays,
+  sendPetTestPush,
   sendTestPush,
+  updateMyPushPrefs,
+  type MemberPushStatus,
+  type SpecialDayRecord,
 } from '../lib/pushNotifications';
 import type { BackupPayload } from '../types';
 
 export const SettingsPage: React.FC = () => {
   const {
     mode,
+    user,
     couple,
     members,
     theme,
@@ -57,14 +68,23 @@ export const SettingsPage: React.FC = () => {
     getNotificationPermission(),
   );
   const [pushBusy, setPushBusy] = useState(false);
+  const [deviceStatuses, setDeviceStatuses] = useState<MemberPushStatus[]>([]);
+  const [specialDays, setSpecialDays] = useState<SpecialDayRecord[]>([]);
+  const [sdTitle, setSdTitle] = useState('');
+  const [sdEmoji, setSdEmoji] = useState('🎂');
+  const [sdDay, setSdDay] = useState('1');
+  const [sdMonth, setSdMonth] = useState('1');
+  const [sdBusy, setSdBusy] = useState(false);
 
   useEffect(() => {
-    if (mode !== 'supabase') return;
+    if (mode !== 'supabase' || !couple) return;
     getCurrentPushSubscription().then((sub) => {
       setPushSubscribed(Boolean(sub));
       setPushPermission(getNotificationPermission());
     });
-  }, [mode]);
+    getPushDeviceStatus(couple.id).then(setDeviceStatuses).catch(() => {});
+    listSpecialDays(couple.id).then(setSpecialDays).catch(() => {});
+  }, [mode, couple]);
 
   const [name, setName] = useState(couple?.name || 'Bizim Küçük Evrenimiz');
   const [startDate, setStartDate] = useState(() => {
@@ -386,11 +406,30 @@ export const SettingsPage: React.FC = () => {
         </div>
 
         <p className="text-xs leading-relaxed text-stone-500 dark:text-stone-400">
-          Site kapalıyken bile sevgiliniz &ldquo;Seni düşündüm&rdquo; gönderdiğinde veya günün sorusunu yanıtladığında telefonunuza anlık bildirim düşer.
+          Site kapalıyken bile sevgiliniz dokunuş bıraktığında, <strong>Tiramisu</strong> özlediğinde veya özel günleriniz geldiğinde iPhone ekranınıza otomatik bildirim düşer.
         </p>
 
         {mode === 'supabase' ? (
           <>
+            {/* Connected phone status badges for Taha & Asude */}
+            {deviceStatuses.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {deviceStatuses.map((ms) => (
+                  <span
+                    key={ms.user_id}
+                    className={`pill-badge ${
+                      ms.device_count > 0
+                        ? 'bg-emerald-100/90 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200'
+                        : 'bg-stone-100 text-stone-500 dark:bg-white/10 dark:text-stone-400'
+                    }`}
+                  >
+                    {ms.device_count > 0 ? '✅' : '⚪'} {ms.display_name}:{' '}
+                    {ms.device_count > 0 ? `${ms.device_count} cihaz bağlı` : 'Henüz kapalı'}
+                  </span>
+                ))}
+              </div>
+            )}
+
             <div className="flex flex-wrap gap-2">
               {pushSubscribed && pushPermission === 'granted' ? (
                 <>
@@ -422,17 +461,40 @@ export const SettingsPage: React.FC = () => {
                     onClick={async () => {
                       setPushBusy(true);
                       try {
-                        await disablePushNotifications();
-                        setPushSubscribed(false);
-                        setPushPermission(getNotificationPermission());
-                        showToast('Bu cihazda bildirimler kapatıldı.', 'info');
+                        const res = await sendPetTestPush(couple.id);
+                        if (res.sent > 0) {
+                          showToast('Tiramisu sana sürpriz bildirim gönderdi! 🐾', 'romantic');
+                        } else {
+                          showToast('Kayıtlı cihaz bulunamadı. Bildirimi kapatıp yeniden açmayı dene.', 'info');
+                        }
+                      } catch (err) {
+                        showToast(err instanceof Error ? err.message : 'Test gönderilemedi.', 'error');
                       } finally {
                         setPushBusy(false);
                       }
                     }}
                     className="btn-secondary text-xs"
                   >
-                    <BellOff className="h-3.5 w-3.5" /> Bildirimleri Kapat
+                    🐾 Tiramisu Test
+                  </button>
+                  <button
+                    type="button"
+                    disabled={pushBusy}
+                    onClick={async () => {
+                      setPushBusy(true);
+                      try {
+                        await disablePushNotifications();
+                        setPushSubscribed(false);
+                        setPushPermission(getNotificationPermission());
+                        getPushDeviceStatus(couple.id).then(setDeviceStatuses).catch(() => {});
+                        showToast('Bu cihazda bildirimler kapatıldı.', 'info');
+                      } finally {
+                        setPushBusy(false);
+                      }
+                    }}
+                    className="btn-ghost text-xs text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/15"
+                  >
+                    <BellOff className="h-3.5 w-3.5" /> Kapat
                   </button>
                 </>
               ) : (
@@ -445,6 +507,7 @@ export const SettingsPage: React.FC = () => {
                       await enablePushNotifications(couple.id);
                       setPushSubscribed(true);
                       setPushPermission(getNotificationPermission());
+                      getPushDeviceStatus(couple.id).then(setDeviceStatuses).catch(() => {});
                       showToast('Telefon bildirimleri açıldı! 💕', 'romantic');
                     } catch (err) {
                       setPushPermission(getNotificationPermission());
@@ -471,6 +534,203 @@ export const SettingsPage: React.FC = () => {
                 Bu tarayıcı Web Push bildirimlerini desteklemiyor. Güncel Chrome, Edge veya Safari kullanın.
               </p>
             )}
+
+            {/* Personal Automatic Notification Preferences */}
+            {(() => {
+              const mine = deviceStatuses.find((m) => m.user_id === user?.id);
+              if (!mine || !user) return null;
+              const prefRows: Array<{
+                key: 'push_tiramisu_enabled' | 'push_absence_enabled' | 'push_special_days_enabled';
+                label: string;
+                desc: string;
+                value: boolean;
+              }> = [
+                {
+                  key: 'push_tiramisu_enabled',
+                  label: '🐾 Tiramisu’nun sürpriz bildirimleri',
+                  desc: 'Günde 1–2 kez Baba/Anne temalı komik ve tatlı mesajlar',
+                  value: mine.push_tiramisu_enabled,
+                },
+                {
+                  key: 'push_absence_enabled',
+                  label: '🥹 Özlem bildirimleri',
+                  desc: '2+ gün girmezsen Tiramisu seni özlediğini yazar',
+                  value: mine.push_absence_enabled,
+                },
+                {
+                  key: 'push_special_days_enabled',
+                  label: '🎉 Özel gün & ay dönümü kutlamaları',
+                  desc: 'Ayın 20’si, 14 Şubat ve eklediğiniz özel günler (arife akşamı dahil)',
+                  value: mine.push_special_days_enabled,
+                },
+              ];
+              return (
+                <div className="space-y-2 border-t border-stone-200/60 pt-3 dark:border-white/10">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                    Otomatik Bildirim Tercihlerim ({mine.display_name})
+                  </p>
+                  {prefRows.map((row) => (
+                    <button
+                      key={row.key}
+                      type="button"
+                      onClick={async () => {
+                        const nextVal = !row.value;
+                        setDeviceStatuses((prev) =>
+                          prev.map((item) =>
+                            item.user_id === user.id ? { ...item, [row.key]: nextVal } : item,
+                          ),
+                        );
+                        try {
+                          await updateMyPushPrefs(couple.id, user.id, { [row.key]: nextVal });
+                        } catch {
+                          setDeviceStatuses((prev) =>
+                            prev.map((item) =>
+                              item.user_id === user.id ? { ...item, [row.key]: row.value } : item,
+                            ),
+                          );
+                          showToast('Tercih güncellenemedi.', 'error');
+                        }
+                      }}
+                      className="flex w-full items-center justify-between gap-3 rounded-2xl bg-white/75 px-3.5 py-2.5 text-left ring-1 ring-stone-200/60 transition hover:bg-white dark:bg-white/5 dark:ring-white/10 dark:hover:bg-white/10"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold text-stone-800 dark:text-stone-100">{row.label}</p>
+                        <p className="text-[11px] text-stone-500 dark:text-stone-400">{row.desc}</p>
+                      </div>
+                      <span
+                        className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold ${
+                          row.value
+                            ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-200'
+                            : 'bg-stone-200/80 text-stone-500 dark:bg-white/10 dark:text-stone-400'
+                        }`}
+                      >
+                        {row.value ? 'Açık' : 'Kapalı'}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              );
+            })()}
+
+            {/* Custom Special Days Manager */}
+            <div className="space-y-2.5 border-t border-stone-200/60 pt-3 dark:border-white/10">
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                  Özel Günlerimiz (Otomatik Bildirim)
+                </p>
+                <p className="mt-0.5 text-[11px] text-stone-500 dark:text-stone-400">
+                  Her ayın 20’si, 14 Şubat, 1 Ocak ve 8 Mart otomatik aktif ✨ Doğum günlerinizi veya özel tarihlerinizi buraya ekleyin:
+                </p>
+              </div>
+
+              {specialDays.length > 0 && (
+                <div className="space-y-1.5">
+                  {specialDays.map((sd) => (
+                    <div
+                      key={sd.id}
+                      className="flex items-center justify-between gap-2 rounded-2xl bg-blush-50/60 px-3 py-2 text-xs ring-1 ring-blush-200/60 dark:bg-white/5 dark:ring-white/10"
+                    >
+                      <span className="truncate font-medium text-stone-800 dark:text-stone-100">
+                        {sd.emoji} {sd.title}{' '}
+                        <span className="text-stone-500 dark:text-stone-400">
+                          · {String(sd.event_day).padStart(2, '0')}.{String(sd.event_month).padStart(2, '0')}
+                        </span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          try {
+                            await deleteSpecialDay(sd.id);
+                            setSpecialDays((prev) => prev.filter((item) => item.id !== sd.id));
+                            showToast('Özel gün silindi.', 'info');
+                          } catch {
+                            showToast('Silinemedi.', 'error');
+                          }
+                        }}
+                        className="rounded-full p-1 text-stone-400 transition hover:bg-rose-100 hover:text-rose-600 dark:hover:bg-rose-500/20"
+                        aria-label="Özel günü sil"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  const clean = sdTitle.trim();
+                  const dayNum = Math.max(1, Math.min(31, Number(sdDay) || 1));
+                  const monthNum = Math.max(1, Math.min(12, Number(sdMonth) || 1));
+                  if (!clean || sdBusy) return;
+                  setSdBusy(true);
+                  try {
+                    const created = await addSpecialDay({
+                      couple_id: couple.id,
+                      title: clean,
+                      emoji: sdEmoji || '🎉',
+                      event_month: monthNum,
+                      event_day: dayNum,
+                      repeat_yearly: true,
+                      created_by: user?.id ?? null,
+                    });
+                    setSpecialDays((prev) =>
+                      [...prev, created].sort(
+                        (a, b) => a.event_month - b.event_month || a.event_day - b.event_day,
+                      ),
+                    );
+                    setSdTitle('');
+                    showToast(`${created.emoji} "${created.title}" eklendi! Günü geldiğinde bildirim gidecek.`, 'romantic');
+                  } catch {
+                    showToast('Özel gün eklenemedi.', 'error');
+                  } finally {
+                    setSdBusy(false);
+                  }
+                }}
+                className="flex flex-wrap items-center gap-2"
+              >
+                <input
+                  type="text"
+                  value={sdEmoji}
+                  onChange={(e) => setSdEmoji(e.target.value)}
+                  maxLength={4}
+                  className="glass-input w-12 px-2 py-2 text-center text-sm"
+                  aria-label="Emoji"
+                />
+                <input
+                  type="text"
+                  value={sdTitle}
+                  onChange={(e) => setSdTitle(e.target.value)}
+                  maxLength={50}
+                  placeholder="Örn: Asude’nin Doğum Günü"
+                  className="glass-input min-w-[160px] flex-1 py-2 text-base sm:text-xs"
+                />
+                <input
+                  type="number"
+                  min={1}
+                  max={31}
+                  value={sdDay}
+                  onChange={(e) => setSdDay(e.target.value)}
+                  className="glass-input w-16 px-2 py-2 text-center text-xs"
+                  aria-label="Gün"
+                  placeholder="Gün"
+                />
+                <input
+                  type="number"
+                  min={1}
+                  max={12}
+                  value={sdMonth}
+                  onChange={(e) => setSdMonth(e.target.value)}
+                  className="glass-input w-16 px-2 py-2 text-center text-xs"
+                  aria-label="Ay"
+                  placeholder="Ay"
+                />
+                <button type="submit" disabled={sdBusy || !sdTitle.trim()} className="btn-primary shrink-0 px-3 py-2 text-xs">
+                  <Plus className="h-3.5 w-3.5" /> Ekle
+                </button>
+              </form>
+            </div>
           </>
         ) : (
           <p className="text-xs text-stone-400">

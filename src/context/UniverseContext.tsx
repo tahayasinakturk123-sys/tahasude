@@ -7,6 +7,7 @@ import {
   lockSession,
   markSessionUnlocked,
 } from '../lib/pinLock';
+import { syncExistingPushSubscription, touchMemberLastSeen } from '../lib/pushNotifications';
 import type {
   Couple,
   CoupleMember,
@@ -194,6 +195,13 @@ export const UniverseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   useEffect(() => {
     refreshSession();
   }, [refreshSession]);
+
+  // Keep presence timestamp fresh and re-sync granted iOS Web Push subscriptions silently
+  useEffect(() => {
+    if (dataService.mode !== 'supabase' || !user?.id || !couple?.id) return;
+    void touchMemberLastSeen(couple.id, user.id);
+    void syncExistingPushSubscription(couple.id);
+  }, [user?.id, couple?.id]);
 
   // Warn browser refresh/close if journal has unsaved changes
   useEffect(() => {

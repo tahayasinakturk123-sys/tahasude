@@ -156,3 +156,153 @@ export async function sendTestPush(coupleId: string): Promise<{ sent: number; to
   if (error) throw new Error('Test bildirimi gönderilemedi.');
   return { sent: Number(data?.sent || 0), total: Number(data?.total || 0) };
 }
+
+export async function sendPetTestPush(coupleId: string): Promise<{ sent: number; total: number }> {
+  if (!supabase) throw new Error('Bulut bağlantısı gerekli.');
+  const { data, error } = await supabase.functions.invoke('send-push', {
+    body: { action: 'send-pet-test', couple_id: coupleId },
+  });
+  if (error) throw new Error('Tiramisu test bildirimi gönderilemedi.');
+  return { sent: Number(data?.sent || 0), total: Number(data?.total || 0) };
+}
+
+export interface MemberPushStatus {
+  user_id: string;
+  display_name: string;
+  device_count: number;
+  last_seen_at: string;
+  push_tiramisu_enabled: boolean;
+  push_absence_enabled: boolean;
+  push_special_days_enabled: boolean;
+}
+
+export interface SpecialDayRecord {
+  id: string;
+  couple_id: string;
+  title: string;
+  emoji: string;
+  event_month: number;
+  event_day: number;
+  repeat_yearly: boolean;
+  event_year: number | null;
+  created_by: string | null;
+  created_at: string;
+}
+
+export async function getPushDeviceStatus(coupleId: string): Promise<MemberPushStatus[]> {
+  if (!supabase) return [];
+  const { data, error } = await supabase.functions.invoke('send-push', {
+    body: { action: 'device-status', couple_id: coupleId },
+  });
+  if (error) return [];
+  return (data?.members || []) as MemberPushStatus[];
+}
+
+export async function touchMemberLastSeen(coupleId: string, userId: string): Promise<void> {
+  if (!supabase) return;
+  try {
+    const key = `olu_last_seen_ping_${userId}`;
+    const lastPing = Number(sessionStorage.getItem(key) || '0');
+    if (Date.now() - lastPing < 20 * 60 * 1000) return;
+    sessionStorage.setItem(key, String(Date.now()));
+    await supabase
+      .from('couple_members')
+      .update({ last_seen_at: new Date().toISOString() })
+      .eq('couple_id', coupleId)
+      .eq('user_id', userId);
+  } catch {
+    // Silent: presence update should never interrupt app launch
+  }
+}
+
+export async function syncExistingPushSubscription(coupleId: string): Promise<boolean> {
+  if (!supabase || !isPushSupported()) return false;
+  if (Notification.permission !== 'granted') return false;
+  try {
+    const sub = await getCurrentPushSubscription();
+    if (!sub) return false;
+    const { data: authData } = await supabase.auth.getUser();
+    const userId = authData.user?.id;
+    if (!userId) return false;
+    const p256dh = arrayBufferToBase64Url(sub.getKey('p256dh'));
+    const auth = arrayBufferToBase64Url(sub.getKey('auth'));
+    if (!p256dh || !auth) return false;
+
+    const { error } = await supabase.from('push_subscriptions').upsert(
+      {
+        couple_id: coupleId,
+        user_id: userId,
+        endpoint: sub.endpoint,
+        p256dh,
+        auth,
+        user_agent: (navigator.userAgent || '').slice(0, 180),
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'user_id,endpoint' },
+    );
+    return !error;
+  } catch {
+    return false;
+  }
+}
+
+export async function updateMyPushPrefs(
+  coupleId: string,
+  userId: string,
+  patch: Partial<Pick<MemberPushStatus, 'push_tiramisu_enabled' | 'push_absence_enabled' | 'push_special_days_enabled'>>,
+): Promise<void> {
+  if (!supabase) throw new Error('Bulut bağlantısı gerekli.');
+  const { error } = await supabase
+    .from('couple_members')
+    .update(patch)
+    .eq('couple_id', coupleId)
+    .eq('user_id', userId);
+  if (error) throw error;
+}
+
+export async function listSpecialDays(coupleId: string): Promise<SpecialDayRecord[]> {
+  if (!supabase) return [];
+  const { data, error } = await supabase
+    .from('special_days')
+    .select('*')
+    .eq('couple_id', coupleId)
+    .order('event_month', { ascending: true })
+    .order('event_day', { ascending: true });
+  if (error) return [];
+  return (data || []) as SpecialDayRecord[];
+}
+
+export async function addSpecialDay(input: {
+  couple_id: string;
+  title: string;
+  emoji: string;
+  event_month: number;
+  event_day: number;
+  repeat_yearly?: boolean;
+  event_year?: number | null;
+  created_by?: string | null;
+}): Promise<SpecialDayRecord> {
+  if (!supabase) throw new Error('Bulut bağlantısı gerekli.');
+  const { data, error } = await supabase
+    .from('special_days')
+    .insert({
+      couple_id: input.couple_id,
+      title: input.title.trim().slice(0, 60),
+      emoji: input.emoji.trim().slice(0, 8) || '🎉',
+      event_month: input.event_month,
+      event_day: input.event_day,
+      repeat_yearly: input.repeat_yearly ?? true,
+      event_year: input.event_year ?? null,
+      created_by: input.created_by ?? null,
+    })
+    .select('*')
+    .single();
+  if (error) throw error;
+  return data as SpecialDayRecord;
+}
+
+export async function deleteSpecialDay(id: string): Promise<void> {
+  if (!supabase) throw new Error('Bulut bağlantısı gerekli.');
+  const { error } = await supabase.from('special_days').delete().eq('id', id);
+  if (error) throw error;
+}

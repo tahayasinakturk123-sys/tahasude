@@ -187,6 +187,11 @@ export const CouplePetCard: React.FC = () => {
   const [adviceBannerVisible, setAdviceBannerVisible] = useState<boolean>(() => Math.random() < 0.3);
   const [currentAdvice, setCurrentAdvice] = useState<PuppyAdvice>(() => pickRandomAdvice());
 
+  // Instant "Send notification via Tiramisu" drawer
+  const [pushDrawerOpen, setPushDrawerOpen] = useState(false);
+  const [customPetMsg, setCustomPetMsg] = useState('');
+  const [sendingPetMsg, setSendingPetMsg] = useState(false);
+
   const moodTimerRef = useRef<number | null>(null);
   const bounceTimerRef = useRef<number | null>(null);
   const floatTimersRef = useRef<number[]>([]);
@@ -512,6 +517,37 @@ export const CouplePetCard: React.FC = () => {
     }, 900);
   };
 
+  const handleSendPetMessage = async (text: string, e?: React.MouseEvent<HTMLElement>) => {
+    const clean = text.trim().slice(0, 160);
+    if (!clean || sendingPetMsg || mode !== 'supabase') return;
+    setSendingPetMsg(true);
+    try {
+      await sendPartnerPush(couple.id, {
+        title: `${currentPet.name} 🐾`,
+        body: clean,
+        tag: 'tahasude-pet-msg',
+      });
+      if (e) triggerFloatingHearts(e.clientX, e.clientY);
+      triggerAnimation('kiss', 2200);
+      setSpeech(formatPetText(`💌 {other}’ye bildirimini uçurdum {self}!`, parentRoles, currentPet.name));
+      spawnStageBurst(['💌', '🐾', '💕'], 'Gönderildi!');
+      showToast(`${parentRoles.otherName}’ye ${currentPet.name}’dan bildirim gitti! 🐾`, 'romantic');
+      setCustomPetMsg('');
+      setPushDrawerOpen(false);
+    } finally {
+      setSendingPetMsg(false);
+    }
+  };
+
+  const petPushPresets = [
+    `${parentRoles.other}, ${parentRoles.self} seni çok özlemiş hemen gel! 🥹`,
+    `Muah! ${currentPet.name}’dan acil öpücük teslimatı 💋`,
+    `Bugün kahve/tatlı randevusu var mı? ☕🍰`,
+    `${parentRoles.self} bana bakıp seni sayıklıyor, kurtar beni 😂`,
+    `Hemen gel 1 el oyun oynayalım! 🎾`,
+    `İyi ki varsın, ikinizi de çok seviyorum 💕`,
+  ];
+
   const handleCustomize = async (
     patch: Partial<Pick<CouplePetRecord, 'name' | 'breed' | 'accessory' | 'collar_color'>>,
     toastMsg?: string,
@@ -808,6 +844,69 @@ export const CouplePetCard: React.FC = () => {
           </button>
         ))}
       </div>
+
+      {/* Compact 1-Tap "Send notification as Tiramisu" Button (Supabase mode) */}
+      {mode === 'supabase' && (
+        <div className="mt-2">
+          <button
+            type="button"
+            onClick={() => setPushDrawerOpen((v) => !v)}
+            className={`flex w-full items-center justify-center gap-1.5 rounded-2xl px-3 py-2 text-[11px] font-semibold transition active:scale-[0.99] ${
+              pushDrawerOpen
+                ? 'bg-lavender-100 text-lavender-900 ring-1 ring-lavender-300 dark:bg-lavender-500/25 dark:text-lavender-100 dark:ring-lavender-300/30'
+                : 'bg-white/75 text-stone-600 ring-1 ring-stone-200/60 hover:bg-white dark:bg-white/5 dark:text-stone-300 dark:ring-white/10 dark:hover:bg-white/10'
+            }`}
+          >
+            <span>📣</span>
+            <span>
+              {pushDrawerOpen
+                ? `${currentPet.name} bildirim panelini kapat`
+                : `${parentRoles.other}’ye ${currentPet.name}’dan Bildirim Yolla`}
+            </span>
+          </button>
+
+          {pushDrawerOpen && (
+            <div className="animate-tab-enter mt-2 space-y-2.5 rounded-3xl bg-white/85 p-3.5 ring-1 ring-lavender-200/70 dark:bg-night-900/70 dark:ring-white/10">
+              <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                {petPushPresets.map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    disabled={sendingPetMsg}
+                    onClick={(e) => void handleSendPetMessage(preset, e)}
+                    className="rounded-2xl bg-blush-50/70 px-3 py-2 text-left text-[11px] font-medium leading-snug text-stone-700 ring-1 ring-blush-200/60 transition hover:bg-blush-100/80 active:scale-[0.98] disabled:opacity-60 dark:bg-white/5 dark:text-stone-200 dark:ring-white/10 dark:hover:bg-white/10"
+                  >
+                    {preset}
+                  </button>
+                ))}
+              </div>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void handleSendPetMessage(customPetMsg);
+                }}
+                className="flex items-center gap-2"
+              >
+                <input
+                  type="text"
+                  value={customPetMsg}
+                  onChange={(e) => setCustomPetMsg(e.target.value)}
+                  maxLength={140}
+                  placeholder={`Kendi ${currentPet.name} mesajını yaz...`}
+                  className="glass-input flex-1 py-2 text-base sm:text-xs"
+                />
+                <button
+                  type="submit"
+                  disabled={sendingPetMsg || !customPetMsg.trim()}
+                  className="btn-primary shrink-0 px-3 py-2 text-xs"
+                >
+                  Gönder
+                </button>
+              </form>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Expandable Wardrobe & Customization Drawer */}
       {wardrobeOpen && (
